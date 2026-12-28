@@ -30,8 +30,9 @@ const LEVELS = {no: [], sutil: ['dominantes', 'prestamo', 'retardos'], marcado: 
 const RES = [['Sin cambiar de tonalidad', ['dominantes', 'prestamo', 'tritono', 'retardos']], ['Cambios de centro o de pulso', ['tonicizacion', 'metrica', 'polirritmia']], ['Fuera del sistema tonal', ['cuartal', 'politonal', 'atonal']]];
 const genreOf = k => GENRES.map(g => g[1][k]).find(Boolean), style = () => set.genre === 'chacona' ? set.style : set.genre;
 const DEF = {inst: 'piano', genre: 'chacona', vol: 80, color: 'sutil', staves: 40, ink: 58, contrast: 70, detail: 70, isolate: 30, cutaway: false, invert: false, mode: 'solo', style: 'nostalgico', music: 40, hand: '5,8', fifths: -5, tempo: 66, title: 'Retrato', author: ''};
+const touch = matchMedia('(pointer:coarse)').matches, narrow = matchMedia('(max-width:719px)');
 let saved = {}; try { saved = JSON.parse(localStorage.getItem('rostro-en-clave') || '{}'); } catch {}
-const set = {...DEF, ...saved};
+const set = {...DEF, ...(touch && narrow.matches ? {staves: 32} : {}), ...saved};   // en el celular arranca con notas un poco más grandes
 const groups = (sel, list) => sel.replaceChildren(...list.map(([label, items]) => { const g = document.createElement('optgroup'); g.label = label; g.append(...items.map(([v, n]) => new Option(n, v))); return g; }));
 groups($('inst'), [...new Set(Object.values(INST).map(v => v.g))].map(g => [g, Object.entries(INST).filter(e => e[1].g === g).map(([k, v]) => [k, v.n])]));
 groups($('genre'), GENRES.map(([n, o]) => [n, Object.entries(o).map(([k, v]) => [k, v[0]])]));
@@ -115,7 +116,7 @@ $('bg').addEventListener('change', async e => { const v = e.target.value; if (v 
   setBg(v); preview(); make(); });
 const takeFile = f => { if (!f) return; const u = URL.createObjectURL(f); load(u).finally(() => URL.revokeObjectURL(u)); };
 $('photo-input').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
-addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); });
+addEventListener('dragover', e => { e.preventDefault(); if ([...e.dataTransfer.types].includes('Files')) document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); takeFile(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) takeFile(f); });
 const NAMES = {igea: 'una escultura griega antigua', nefertiti: 'el busto de Nefertiti'};
 document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => load(SAMPLES[b.dataset.s], NAMES[b.dataset.s]));
@@ -156,24 +157,32 @@ function retitle() { if (!score) return; read(); score.opt.tempo = set.tempo; op
 
 // ---------- pantalla ----------
 let zoom = 0; const wide = matchMedia('(min-width:720px)');   // zoom 0 = hoja entera
-function paint() { if (!score) return; const L = score.L, v = $('view'), full = document.fullscreenElement || wide.matches, room = full ? 56 : 24, byW = v.clientWidth - room, fitW = full ? Math.max(240, Math.min(byW, (v.clientHeight - room) / Math.SQRT2)) : byW, w = zoom ? zoom * L.pageW : fitW, h = w * L.pageH / L.pageW;
+function paint() { if (!score) return; const L = score.L, v = $('view'), full = document.fullscreenElement || wide.matches, room = innerHeight < 521 ? 20 : full ? 56 : 24, byW = v.clientWidth - room, fitW = Math.max(120, Math.min(byW, (v.clientHeight - room) / Math.SQRT2)), w = zoom ? zoom * L.pageW : fitW, h = w * L.pageH / L.pageW;
+  $('stage').classList.toggle('zoomed', zoom > 0);
   $('sheet').style.width = w + 'px'; $('sheet').style.height = h + 'px';
-  let k = w / L.pageW * Math.max(2, devicePixelRatio || 1); k = Math.min(k, Math.sqrt(15.5e6 / (L.pageW * L.pageH)));
+  let k = w / L.pageW * Math.max(2, devicePixelRatio || 1); k = Math.min(k, Math.sqrt((touch ? 9e6 : 15.5e6) / (L.pageW * L.pageH)));
   const c = $('score'); c.width = L.pageW * k; c.height = L.pageH * k; Out.canvas(c.getContext('2d'), ops, k, L); veil(); }
 const scale = f => { const v = $('view'), L = score?.L; if (!L) return; const old = $('sheet').clientWidth / L.pageW, z = Math.min(22, Math.max(1.5, old * f)), fx = (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth, fy = (v.scrollTop + v.clientHeight / 2) / v.scrollHeight;
   zoom = z; paint(); v.scrollLeft = fx * v.scrollWidth - v.clientWidth / 2; v.scrollTop = fy * v.scrollHeight - v.clientHeight / 2; };
+// zoom con dos dedos, o con Ctrl y la rueda
+{ const v = $('view'); let d0 = 0, w0 = 0; const gap = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); let f = 1;
+  v.addEventListener('touchstart', e => { if (e.touches.length === 2) { d0 = gap(e); f = 1; const r = $('sheet').getBoundingClientRect(); $('sheet').style.transformOrigin = `${(e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left}px ${(e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top}px`; } }, {passive: true});
+  v.addEventListener('touchmove', e => { if (e.touches.length === 2 && d0) { e.preventDefault(); f = gap(e) / d0; $('sheet').style.transform = `scale(${f})`; } }, {passive: false});
+  v.addEventListener('touchend', () => { if (!d0) return; d0 = 0; $('sheet').style.transform = ''; const L = score?.L; if (!L || Math.abs(f - 1) < .06) return; const whole = Math.min(v.clientWidth - 24, (v.clientHeight - 24) / Math.SQRT2) / L.pageW; if ($('sheet').clientWidth / L.pageW * f <= whole * 1.05) { zoom = 0; paint(); } else scale(f); });
+  v.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); scale(Math.exp(-e.deltaY * .004)); } }, {passive: false}); }
 $('in').onclick = () => scale(1.5); $('out').onclick = () => scale(1 / 1.5); $('fit').onclick = () => { zoom = 0; paint(); };
-const ro = new ResizeObserver(() => { if (!zoom) paint(); }); ro.observe($('view')); document.fonts?.ready.then(paint);
+const ro = new ResizeObserver(() => { $('stage').style.setProperty('--deck', document.querySelector('.deck').offsetHeight + 10 + 'px'); if (!zoom) paint(); }); ro.observe($('view')); document.fonts?.ready.then(paint);
 // comparar: la foto se corre sobre la partitura como un telón
 function veil() { const on = $('compare').getAttribute('aria-pressed') === 'true', c = $('veil'); $('split-box').hidden = !on; c.style.display = $('seam').style.display = on && score ? 'block' : 'none'; if (!on || !score) return;
   const L = score.L, k = $('sheet').clientWidth / L.pageW, p = +$('split').value; c.style.left = L.x0 * k + 'px'; c.style.top = L.top * k + 'px'; c.style.width = L.W * k + 'px'; c.style.height = L.H * k + 'px';
   const W = 900, H = Math.round(900 * L.H / L.W); if (c.dataset.job !== String(job) || c.height !== H) { c.width = W; c.height = H; const x = c.getContext('2d'); drawPhoto(x, W, H); const d = x.getImageData(0, 0, W, H), q = d.data; for (let i = 0; i < q.length; i += 4) q[i] = q[i + 1] = q[i + 2] = q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11; x.putImageData(d, 0, 0); c.dataset.job = job; }
   c.style.clipPath = `inset(0 ${100 - p}% 0 0)`; const s = $('seam').style; s.left = (L.x0 + L.W * p / 100) * k + 'px'; s.top = L.top * k + 'px'; s.height = L.H * k + 'px'; }
 $('compare').onclick = () => { const b = $('compare'); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); veil(); }; $('split').oninput = veil;
-$('room').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await $('stage').requestFullscreen(); } catch { say('Este navegador no permite la pantalla completa acá.'); } };
+$('room').onclick = async () => { const solo = on => { $('app').classList.toggle('solo', on); $('room').textContent = on ? 'Salir' : 'Modo sala'; zoom = 0; paint(); }; if ($('app').classList.contains('solo')) return solo(false);   // sin pantalla completa disponible, la obra ocupa toda la página
+  try { document.fullscreenElement ? await document.exitFullscreen() : await $('stage').requestFullscreen(); } catch { solo(true); } };
 document.addEventListener('fullscreenchange', () => { zoom = 0; $('room').textContent = document.fullscreenElement ? 'Salir' : 'Modo sala'; paint(); });
-const tabs = [...document.querySelectorAll('[role=tab]')], show = t => tabs.forEach(b => { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; });
-tabs.forEach((b, i) => { b.onclick = () => show(b); b.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; show(n); n.focus(); } }; });
+const tabs = [...document.querySelectorAll('[role=tab]')], show = t => ($('panel').dataset.tab = t.getAttribute('aria-controls'), tabs).forEach(b => { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; });
+tabs.forEach((b, i) => { b.onclick = () => { const p = $('panel'); if (narrow.matches) { const same = b.getAttribute('aria-selected') === 'true'; p.classList.toggle('open', !(same && p.classList.contains('open'))); } show(b); }; b.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; show(n); n.focus(); } }; });
 
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const total = () => Engine.clock(score, set.mode === 'ens').at(-1) * 30 / set.tempo;
@@ -199,7 +208,7 @@ for (const k of ['title', 'author', 'tempo']) $(k).addEventListener('input', () 
 // ---------- sonido ----------
 let ac = null, master = null, dry = null, send = null, hallNow = null, play = null, asked = 0, seeking = false, meter = null, wave = null, level = 0; const banks = {}, halls = {}, loud = () => (set.vol / 100) ** 1.6 * 1.25;
 // Banco de grabaciones: una o dos intensidades, una muestra cada dos o tres semitonos, con su corrección de afinación.
-function sound(k) { return banks[k] ??= (async () => { const res = await fetch(`sonido-${k}.json`); if (!res.ok) throw Error(res.status); const j = await res.json(), dc = new OfflineAudioContext(2, 1, 32000);
+function sound(k) { return banks[k] ??= (async () => { const res = await fetch(`sonido-${k}.json`); if (!res.ok) throw Error(res.status); const j = await res.json(), dc = new OfflineAudioContext(2, 1, touch ? 24000 : 32000);
   const layers = j.layers || [Object.fromEntries(Object.entries(j.notes).map(([m, b]) => [m, [b, 0, j.gain * 1.1]]))], sus = j.layers ? j.sus : 1;
   const one = async ([b, cents, g]) => { const buf = await dc.decodeAudioData(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer), d = buf.getChannelData(0), sr = buf.sampleRate; let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); let i = 0; while (i < d.length && Math.abs(d[i]) < pk * .02) i++;
     const n = {buf, off: Math.max(0, i / sr - .003), cents, g};
@@ -221,8 +230,8 @@ function hall(sec) { return halls[sec] ??= (() => { const sr = ac.sampleRate, n 
 function studio() { if (master) return; const comp = ac.createDynamicsCompressor(), lim = ac.createDynamicsCompressor(), knob = (n, o) => { for (const k in o) n[k].value = o[k]; };
   knob(comp, {threshold: -16, knee: 18, ratio: 2.5, attack: .012, release: .25}); knob(lim, {threshold: -3, knee: 0, ratio: 20, attack: .002, release: .1});
   master = ac.createGain(); master.gain.value = loud(); comp.connect(master).connect(lim).connect(ac.destination); meter = ac.createAnalyser(); meter.fftSize = 1024; wave = new Float32Array(1024); lim.connect(meter); send = ac.createBiquadFilter(); send.type = 'highpass'; send.frequency.value = 160; dry = comp; }
-function stop() { asked++; $('play').textContent = 'Escuchar'; if (!play) return; clearInterval(play.iv); cancelAnimationFrame(play.raf); const g = play.gain; g.gain.setTargetAtTime(0, ac.currentTime, .04); setTimeout(() => g.disconnect(), 400); play = null; $('stage').classList.remove('on'); $('stage').style.setProperty('--lvl', 0); $('cursor').style.display = 'none'; if (score) { $('time').textContent = '0:00 / ' + mmss(total()); $('seek').value = 0; glow(); } }
-async function start(from = 0) { if (!score) return; stop(); const ticket = asked, I = INST[set.inst]; ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); studio();
+function stop() { asked++; $('play').textContent = 'Escuchar'; if (!play) return; clearInterval(play.iv); cancelAnimationFrame(play.raf); play.wake?.release().catch(() => {}); const g = play.gain; g.gain.setTargetAtTime(0, ac.currentTime, .04); setTimeout(() => g.disconnect(), 400); play = null; $('stage').classList.remove('on'); $('stage').style.setProperty('--lvl', 0); $('cursor').style.display = 'none'; if (score) { $('time').textContent = '0:00 / ' + mmss(total()); $('seek').value = 0; glow(); } }
+async function start(from = 0) { if (!score) return; stop(); const ticket = asked, I = INST[set.inst]; ac ??= new (window.AudioContext || webkitAudioContext)(); try { navigator.audioSession.type = 'playback'; } catch {} ac.resume(); studio();   // en iPhone suena aunque esté en silencio
   $('play').textContent = 'Cargando…'; let bank; try { bank = await sounds(set.inst, (a, b) => { if (ticket === asked && b > 1) $('play').textContent = `Cargando ${a}/${b}`; }); } catch { if (ticket === asked) { $('play').textContent = 'Escuchar'; say('No se pudo cargar el sonido del instrumento. Volvé a intentarlo.'); } return; }
   if (ticket !== asked) return;
   const rv = hall(I.hall || 2), wet = ac.createGain(); if (hallNow) hallNow.forEach(n => n.disconnect()); send.disconnect(); wet.gain.value = I.wet; send.connect(rv); rv.connect(wet); wet.connect(dry); hallNow = [rv, wet];
@@ -244,7 +253,7 @@ async function start(from = 0) { if (!score) return; stop(); const ticket = aske
         if (I.loop) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .035); } else g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, off, I.rel);
         f.connect(g).connect(seats[Math.min(seats.length - 1, o.row)]); }
       i++; } }, 60);
-  $('play').textContent = 'Detener'; $('stage').classList.add('on'); const cur = $('cursor'); cur.style.display = 'block'; let lastSys = -1;
+  $('play').textContent = 'Detener'; $('stage').classList.add('on'); navigator.wakeLock?.request('screen').then(w => play === me ? me.wake = w : w.release()).catch(() => {}); const cur = $('cursor'); cur.style.display = 'block'; let lastSys = -1;
   const tick = () => { if (play !== me) return; const now = clk[from] + Math.max(0, (ac.currentTime - t0) / q); let p = me.p ?? from; while (p < end && clk[p + 1] <= now) p++; me.p = p; if (now > clk[end] + 5) return stop();
     const pp = Math.min(end - 1, p), sys = ens ? 0 : Math.floor(pp / L.cols), k = $('sheet').clientWidth / L.pageW, y = (L.staffY(sys * L.group) - 1.8) * k;
     cur.style.left = (L.cx[pp % L.cols] - .7) * k + 'px'; cur.style.width = 1.4 * k + 'px'; cur.style.top = y + 'px'; cur.style.height = (ens ? L.H : L.group * Engine.PITCH) * k + 'px'; $('time').textContent = mmss(Math.min(now, clk[end]) * q) + ' / ' + mmss(total()); if (!seeking) { $('seek').value = pp / end * 1000; $('seek').style.setProperty('--p', pp / end * 100 + '%'); }
@@ -252,6 +261,9 @@ async function start(from = 0) { if (!score) return; stop(); const ticket = aske
     if (sys !== lastSys) { lastSys = sys; const v = $('view'); if (zoom && !ens && (y < v.scrollTop || y + 90 > v.scrollTop + v.clientHeight)) v.scrollTop = y - 40; }
     me.raf = requestAnimationFrame(tick); }; tick(); }
 $('seek').oninput = () => seeking = true; $('seek').onchange = () => { seeking = false; if (score) { const L = score.L, bars = L.bars * (set.mode === 'ens' ? 1 : L.nsys); start(Math.min(bars - 1, Math.floor($('seek').value / 1000 * bars)) * 8); } };
+$('shut').onclick = () => $('panel').classList.remove('open');
+// teclado: espacio, +, −, 0, C y F
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('ask').open || /^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(e.target.tagName) || e.target.getAttribute?.('role') === 'tab') return; const b = {' ': 'play', '+': 'in', '=': 'in', '-': 'out', '0': 'fit', c: 'compare', C: 'compare', f: 'room', F: 'room'}[e.key]; if (b) { e.preventDefault(); $(b).click(); } });
 $('play').onclick = () => play || $('play').textContent.startsWith('Cargando') ? stop() : start();
 $('score').onclick = e => { if (!score) return; const L = score.L, r = $('score').getBoundingClientRect(), k = r.width / L.pageW, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, sys = Math.min(L.nsys - 1, Math.max(0, Math.floor((y - L.top) / (L.group * Engine.PITCH)))), bar = Math.min(L.bars - 1, Math.max(0, Math.floor((x - L.x0) / L.barW)));
   start((set.mode === 'ens' ? 0 : sys * L.cols) + bar * 8); };

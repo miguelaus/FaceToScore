@@ -24,6 +24,10 @@ Después, abrir <http://localhost:8000>. También funciona en GitHub Pages: *Set
 - Comprueba que los compases sumen 4/4 y que los acordes respeten los límites de cada instrumento.
 - Descarga PDF, PNG, MusicXML y MIDI.
 
+## Celular y escritorio
+
+La misma página se adapta a los dos. En el celular los controles se abren desde abajo y se hace zoom con dos dedos; se puede agregar a la pantalla de inicio. En la computadora: espacio reproduce, `+` y `−` hacen zoom, `0` muestra la hoja entera, `C` compara con la foto y `F` abre el modo sala.
+
 ## Archivos
 
 | Archivo | Contenido |

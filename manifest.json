@@ -1,0 +1,22 @@
+{
+ "name": "Rostro en clave",
+ "short_name": "Rostro en clave",
+ "description": "Convierte un rostro en una partitura real y tocable.",
+ "lang": "es",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#2a2a2c",
+ "theme_color": "#222224",
+ "icons": [
+  {
+   "src": "icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
