@@ -63,13 +63,18 @@ const Engine = (() => {
       const d = Math.sqrt(dx * dx + dy * dy);
       mask[y * w + x] = f <= 0 ? 1 : Math.min(1, Math.max(0, (1.06 - d) / 0.16));
     }
+    const al = p.alpha;                  // recorte de la persona: el fondo no influye en el contraste
+    if (al) { for (let i = 0; i < w * h; i++) mask[i] *= al[i]; }
     const v = []; for (let i = 0; i < w * h; i += 7) if (mask[i] > 0.5) v.push(gray[i]);
+    if (!v.length) return new Float32Array(w * h);
     v.sort((a, b) => a - b);
     const lo = v[Math.floor(v.length * 0.02)], hi = v[Math.floor(v.length * 0.97)], k = 1 / Math.max(0.05, hi - lo);
     const g = Float32Array.from(gray, q => (q - lo) * k);
     const g2 = Float32Array.from(g, q => q * q), sg = w / 9;
-    const mu = blur(g, w, h, sg), m2 = blur(g2, w, h, sg);
-    const fine = blur(g, w, h, R * 1.6);
+    // con recorte, los promedios se toman sólo sobre la persona
+    const avg = (a, s) => { if (!al) return blur(a, w, h, s); const n = blur(Float32Array.from(a, (q, i) => q * al[i]), w, h, s), d = blur(al, w, h, s); return n.map((q, i) => d[i] > .02 ? q / d[i] : a[i]); };
+    const mu = avg(g, sg), m2 = avg(g2, sg);
+    const fine = avg(g, R * 1.6), inner = al && blur(al, w, h, R * 1.1);
     const out = new Float32Array(w * h);
     for (let i = 0; i < w * h; i++) {
       const sd = Math.sqrt(Math.max(0, m2[i] - mu[i] * mu[i]));
@@ -80,6 +85,7 @@ const Engine = (() => {
       q = Math.min(1, Math.max(0, q));
       if (p.invert) q = 1 - q;
       out[i] = (1 - q) * mask[i];
+      if (al) out[i] = Math.max(out[i], mask[i] * Math.min(.7, Math.max(0, .95 - inner[i]) * 1.7));   // contorno, para que la piel clara no se pierda en el papel
     }
     return out;
   }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Rostro en clave</title>
-<meta name="claude:search" content="App que convierte la foto de un rostro en una partitura real, para piano, arpa, clavecín, órgano, piano eléctrico, marimba, dos guitarras, dos violines, cuarteto de cuerdas, orquesta de cuerdas o coro, y tocable donde la cara se ve dibujada por las notas. Se sube una foto, se encuadra, se ajusta el detalle y se escucha o descarga en PDF, PNG, MusicXML y MIDI. Hoja blanca de música grabada sobre fondo rojo fieltro. La música es una chacona con armonía, melodía, matices y pedal, en varios caracteres. Música visual, Augenmusik, eye music, retrato en partitura.">
+<meta name="claude:search" content="App que convierte la foto de un rostro en una partitura real, para piano, arpa, clavecín, órgano, piano eléctrico, marimba, dos guitarras, dos violines, cuarteto de cuerdas, orquesta de cuerdas o coro, y tocable donde la cara se ve dibujada por las notas. Se sube una foto, se encuadra, se elige dejar o quitar el fondo, se ajusta el detalle y se escucha o descarga en PDF, PNG, MusicXML y MIDI. Hoja blanca de música grabada sobre fondo rojo fieltro. La música es una chacona con armonía, melodía, matices y pedal, en varios caracteres. Música visual, Augenmusik, eye music, retrato en partitura.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
@@ -58,6 +58,9 @@ label.f{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;fo
 label.f>:is(input,select){grid-column:1/-1}label.f output{color:var(--soft);font-variant-numeric:tabular-nums}
 label.k{display:flex;gap:10px;align-items:center;min-height:44px}label.k input{width:20px;height:20px;accent-color:#fff}
 #crop{width:100%;display:block;border-radius:4px;cursor:grab;touch-action:none;background:#fff}
+#bg{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}#bg legend{font-weight:500;padding:0 0 6px}
+#bg label{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--deep);cursor:pointer;font-weight:500}
+#bg input{position:absolute;opacity:0;width:1px;height:1px}#bg label:has(:checked){background:#fff;color:#6d1022;font-weight:600}#bg label:focus-within{outline:3px solid #fff;outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 auto}
 #facts{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}#facts div{display:flex;flex-direction:column-reverse}
 #facts dd{margin:0;font:700 26px/1.1 "Old Standard TT",serif}#facts dt{color:var(--soft);font-size:14px}
@@ -67,6 +70,7 @@ label.k{display:flex;gap:10px;align-items:center;min-height:44px}label.k input{w
   <section><h2>La foto</h2>
     <canvas id="crop" width="340" height="480" role="img" aria-label="Encuadre de la foto. Arrastrá para mover."></canvas>
     <label class="f">Zoom <output id="zoom-o"></output><input type="range" id="zoom" min="0" max="100" value="0"></label>
+    <fieldset id="bg"><legend>Fondo</legend><label><input type="radio" name="bg" id="bg-con" value="con" checked>Tal cual</label><label><input type="radio" name="bg" id="bg-sin" value="sin">Sin fondo</label></fieldset>
     <div class="row"><button id="auto">Centrar el rostro</button></div>
     <p class="note" id="sample-note">Muestra: una escultura griega. También podés probar con la otra.</p>
     <div class="row"><button data-s="igea">Escultura griega</button><button data-s="nefertiti">Nefertiti</button></div>
@@ -76,7 +80,7 @@ label.k{display:flex;gap:10px;align-items:center;min-height:44px}label.k input{w
     <label class="f">Cantidad de tinta <output id="ink-o"></output><input type="range" id="ink" min="0" max="100"></label>
     <label class="f">Contraste <output id="contrast-o"></output><input type="range" id="contrast" min="0" max="100"></label>
     <label class="f">Rasgos (ojos, nariz, boca) <output id="detail-o"></output><input type="range" id="detail" min="0" max="100"></label>
-    <label class="f">Quitar el fondo <output id="isolate-o"></output><input type="range" id="isolate" min="0" max="100"></label>
+    <label class="f">Desvanecer los bordes <output id="isolate-o"></output><input type="range" id="isolate" min="0" max="100"></label>
     <label class="k"><input type="checkbox" id="cutaway">Borrar los pentagramas vacíos</label>
     <label class="k"><input type="checkbox" id="invert">Invertir claros y oscuros</label>
   </section>
@@ -97,11 +101,21 @@ label.k{display:flex;gap:10px;align-items:center;min-height:44px}label.k input{w
   <section id="dl"><h2>Descargar</h2>
     <div class="row"><button data-x="a3">PDF A3</button><button data-x="a4">PDF A4</button><button data-x="png">Imagen PNG</button><button data-x="zip">MusicXML y MIDI</button></div>
     <p class="note">El zip trae la partitura editable (MusicXML), que se abre en MuseScore, Sibelius o Dorico, y el MIDI. Esos programas vuelven a espaciar las notas: la música es la misma, pero el rostro se conserva solo en el PDF y la imagen.</p>
-    <p class="note">Sonidos: Salamander Grand Piano, de Alexander Holm, y FluidR3 GM, de Frank Wen, ambos con licencia Creative Commons Atribución 3.0 y recortados para esta app.</p>
+    <p class="note">Sonidos: Salamander Grand Piano, de Alexander Holm, y FluidR3 GM, de Frank Wen, ambos con licencia Creative Commons Atribución 3.0 y recortados para esta app. Recorte del fondo: MediaPipe Selfie Segmentation, de Google, con licencia Apache 2.0.</p>
   </section>
 </aside>
 </main>
-<script src="pico.js"></script><script src="data.js"></script><script src="engine.js"></script><script src="export.js"></script>
+<style>
+#ask{border:0;border-radius:6px;padding:24px;background:#fff;color:#3a0a14;width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:auto}
+#ask::backdrop{background:#3d060fcc}#ask h2{font-size:30px}#ask p{margin:8px 0 16px}
+#ask div{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#ask button{display:grid;gap:10px;padding:10px;background:#fff;color:#6d1022;border:2px solid #d9aeb3;font-weight:600;align-content:start}
+#ask button:hover,#ask button:focus-visible{border-color:#8e1b2e;outline-color:#8e1b2e}
+#ask canvas{width:100%;display:block;border-radius:3px;background:#fff;border:1px solid #ecd5d7}
+</style>
+<dialog id="ask" aria-labelledby="ask-t"><h2 id="ask-t">¿Qué hacemos con el fondo?</h2><p>Sin fondo, el rostro suele leerse más claro en la partitura. Podés cambiarlo después.</p>
+  <div><button id="ask-con"><canvas id="p-con"></canvas>Dejar la foto tal cual</button><button id="ask-sin"><canvas id="p-sin"></canvas>Quitar el fondo</button></div></dialog>
+<script src="pico.js"></script><script src="data.js"></script><script src="engine.js"></script><script src="recorte.js"></script><script src="export.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id), nf = new Intl.NumberFormat('es-AR');
@@ -129,10 +143,11 @@ const read = () => { for (const k in DEF) { const e = $(k); set[k] = e.type === 
 const say = t => $('msg').textContent = t;
 
 // ---------- foto y encuadre ----------
-let img = null, crop = {x: .5, y: .5, z: 1}, score = null, ops = null, job = 0, warn = '';
+let bg = 'con', cut = null, face = null, img = null, crop = {x: .5, y: .5, z: 1}, score = null, ops = null, job = 0, warn = '';
 const lay = () => ({staves: set.staves, fifths: set.fifths, narrow: INST[set.inst].narrow, kind: INST[set.inst].kind});
-const drawPhoto = (ctx, w, h) => { const s = Math.max(w / img.width, h / img.height) * crop.z;
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, w / 2 - crop.x * img.width * s, h / 2 - crop.y * img.height * s, img.width * s, img.height * s); };
+const photo = () => bg === 'sin' && cut ? cut.img : img;
+const drawPhoto = (ctx, w, h, src = photo(), back = '#fff') => { const s = Math.max(w / img.width, h / img.height) * crop.z;
+  ctx.fillStyle = back; ctx.fillRect(0, 0, w, h); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, w / 2 - crop.x * img.width * s, h / 2 - crop.y * img.height * s, img.width * s, img.height * s); };
 function clampCrop() { crop.z = Math.min(8, Math.max(1, crop.z)); const c = $('crop'), s = Math.max(c.width / img.width, c.height / img.height) * crop.z, hx = c.width / 2 / s / img.width, hy = c.height / 2 / s / img.height;
   crop.x = Math.min(1 - hx, Math.max(hx, crop.x)); crop.y = Math.min(1 - hy, Math.max(hy, crop.y)); $('zoom').value = Math.log(crop.z) / Math.log(8) * 100; }
 function preview() { if (!img) return; const c = $('crop'), L = Engine.layout(lay()); c.width = 680; c.height = Math.round(680 * L.H / L.W); clampCrop(); drawPhoto(c.getContext('2d'), c.width, c.height); read(); }
@@ -147,7 +162,7 @@ function findFace() {
   r = pico.cluster_detections(r, .2).filter(q => q[3] > 6).sort((a, b) => b[3] * b[2] - a[3] * a[2]);
   return r[0] && {y: r[0][0] / h, x: r[0][1] / w, s: r[0][2] / w};
 }
-function autoCrop() { preview(); let f = null; try { f = findFace(); } catch (e) { console.warn(e); }
+function autoCrop() { preview(); let f = null; try { f = findFace(); } catch (e) { console.warn(e); } face = f;
   warn = f ? '' : 'No encontré el rostro automáticamente: arrastrá la foto y usá el zoom para encuadrarlo. ';
   if (f) { const c = $('crop'), base = Math.max(c.width / img.width, c.height / img.height); crop.z = c.width / (f.s * 1.36 * img.width) / base; crop.x = f.x; crop.y = f.y - f.s * img.width / img.height * .04; }
   else crop = {x: .5, y: .5, z: 1};
@@ -156,8 +171,41 @@ async function load(src, name) { stop();
   try { const i = new Image(); i.src = src; await i.decode();
     const k = Math.min(1, 2000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = i.naturalWidth * k; c.height = i.naturalHeight * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); img = c;
   } catch { return say('No pude abrir esa imagen. Probá con un archivo JPG o PNG.'); }
+  cut = null; setBg('con'); const me = img;
   $('sample-note').textContent = name ? 'Muestra: ' + name + '.' : 'O probá con una de las esculturas de muestra.';
-  autoCrop(); make(); }
+  autoCrop();
+  if (!name) { say('Separando a la persona del fondo…'); try { await getCut(); } catch (e) { console.warn(e); } if (img !== me) return;
+    if (cut) await ask(); if (img !== me) return; }
+  make(); }
+// ---------- fondo ----------
+let cutter = null, model = null;
+function setBg(v) { bg = v; $('bg-' + v).checked = true; }
+async function masks(inputs) { // en un Worker si se puede
+  model ??= await (await fetch('recorte-modelo.json')).json();
+  return new Promise(res => { const local = () => setTimeout(() => res(inputs.map(i => Recorte.run(model, i))), 30), id = Math.random();
+    try { if (!cutter) { cutter = new Worker('recorte.js'); cutter.fresh = true; } } catch { return local(); }
+    cutter.onmessage = e => { if (e.data.id === id) res(e.data.masks); }; cutter.onerror = e => { e.preventDefault(); cutter = null; local(); };
+    cutter.postMessage({id, m: cutter.fresh ? model : null, inputs}); cutter.fresh = false; }); }
+async function getCut() { if (cut || !img) return; const src = img, N = Recorte.N, k = Math.min(1, 1100 / Math.max(src.width, src.height)), w = Math.round(src.width * k), h = Math.round(src.height * k);
+  const canvas = (a, b) => { const c = document.createElement('canvas'); c.width = a; c.height = b; return [c, c.getContext('2d', {willReadFrequently: true})]; };
+  // dos miradas: la foto entera y un cuadrado alrededor del rostro, que da un borde más fino
+  const views = [[0, 0, src.width, src.height]]; if (face) { const d = Math.min(face.s * src.width * 3.2, Math.max(src.width, src.height)); views.push([face.x * src.width - d / 2, face.y * src.height - d * .42, d, d]); }
+  const inputs = views.map(([x, y, a, b]) => { const [, g] = canvas(N, N); g.fillStyle = '#888'; g.fillRect(0, 0, N, N); g.imageSmoothingQuality = 'high'; g.drawImage(src, -x * N / a, -y * N / b, src.width * N / a, src.height * N / b); const d = g.getImageData(0, 0, N, N).data, f = new Float32Array(N * N * 3); for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) f[i * 3 + c] = d[i * 4 + c] / 255; return f; });
+  const out = await masks(inputs); if (img !== src) return;
+  const at = (m, u, v) => { u = Math.min(N - 1.001, Math.max(0, u * N - .5)); v = Math.min(N - 1.001, Math.max(0, v * N - .5)); const x = u | 0, y = v | 0, a = u - x, b = v - y, i = y * N + x; return (m[i] * (1 - a) + m[i + 1] * a) * (1 - b) + (m[i + N] * (1 - a) + m[i + N + 1] * a) * b; };
+  let p = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let q = at(out[0], (x + .5) / w, (y + .5) / h);
+    if (views[1]) { const [X, Y, d] = views[1], u = ((x + .5) / k - X) / d, v = ((y + .5) / k - Y) / d, e = Math.min(u, 1 - u, v, 1 - v); if (e > 0) { const f = Math.min(1, e * 12); q = q * (1 - f) + at(out[1], u, v) * f; } } p[y * w + x] = q; }
+  const [ph, g] = canvas(w, h); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h); const im = g.getImageData(0, 0, w, h), gray = new Float32Array(w * h); for (let i = 0; i < w * h; i++) gray[i] = (im.data[i * 4] * .3 + im.data[i * 4 + 1] * .59 + im.data[i * 4 + 2] * .11) / 255;
+  p = Recorte.keep(Recorte.refine(gray, p, w, h), w, h, face); let sum = 0; for (const v of p) sum += v; if (sum < w * h * .02) return;
+  const [ac, ag] = canvas(w, h), ai = ag.createImageData(w, h); for (let i = 0; i < w * h; i++) { ai.data[i * 4 + 3] = Math.round(p[i] * 255); } ag.putImageData(ai, 0, 0);   // negro con transparencia
+  const [cc, cg] = canvas(src.width, src.height); cg.imageSmoothingQuality = 'high'; cg.drawImage(ac, 0, 0, src.width, src.height); cg.globalCompositeOperation = 'source-in'; cg.drawImage(src, 0, 0); cg.globalCompositeOperation = 'destination-over'; cg.fillStyle = '#fff'; cg.fillRect(0, 0, src.width, src.height);
+  cut = {img: cc, alpha: ac}; }
+function ask() { return new Promise(res => { const L = Engine.layout(lay()); for (const [id, s] of [['p-con', img], ['p-sin', cut.img]]) { const c = $(id); c.width = 480; c.height = Math.round(480 * L.H / L.W); drawPhoto(c.getContext('2d'), c.width, c.height, s); }
+  const d = $('ask'), end = v => { setBg(v); d.onclose = null; if (d.open) d.close(); preview(); res(); };
+  $('ask-con').onclick = () => end('con'); $('ask-sin').onclick = () => end('sin'); d.onclose = () => end('con'); if (d.open) d.close(); d.showModal(); }); }
+$('bg').addEventListener('change', async e => { const v = e.target.value; if (v === 'sin' && !cut) { say('Separando a la persona del fondo…'); const me = img; try { await getCut(); } catch (x) { console.warn(x); } if (img !== me) return;
+    if (!cut) { setBg('con'); return say('No pude separar a la persona del fondo en esta foto. Probá con otra o usá «Desvanecer los bordes».'); } }
+  setBg(v); preview(); make(); });
 const takeFile = f => { if (!f) return; const u = URL.createObjectURL(f); load(u).finally(() => URL.revokeObjectURL(u)); };
 $('photo-input').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); });
@@ -187,10 +235,11 @@ async function make() { if (!img) return; clearTimeout(timer); stop(); read(); c
   const L = Engine.layout(lay()), w = Math.round(L.W * Engine.R), h = Math.round(L.H * Engine.R), c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d', {willReadFrequently: true}); drawPhoto(x, w, h); const d = x.getImageData(0, 0, w, h).data, gray = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) gray[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255;
+  let alpha = null; if (bg === 'sin' && cut) { x.clearRect(0, 0, w, h); drawPhoto(x, w, h, cut.alpha, 'transparent'); const q = x.getImageData(0, 0, w, h).data; alpha = new Float32Array(w * h); for (let i = 0; i < w * h; i++) alpha[i] = q[i * 4 + 3] / 255; }
   $('busy').style.display = 'block'; $('busy').firstChild.style.width = '6%'; say('Escribiendo las notas…');
   const [hn, hs] = set.hand.split(',').map(Number), span = Math.min(hs, INST[set.inst].span || 99), maxN = Math.min(hn, INST[set.inst].max);
   const sc = await run({id, w, h, gray, layout: lay(), opt: {maxN, span, fifths: set.fifths, cutaway: set.cutaway, style: set.style, music: set.music / 100, ensemble: set.mode === 'ens'},
-    image: {isolate: set.isolate / 100, local: set.detail / 100, detail: set.detail / 100, contrast: set.contrast / 100, bright: 1 - set.ink / 100, invert: set.invert}});
+    image: {isolate: set.isolate / 100, local: set.detail / 100, detail: set.detail / 100, contrast: set.contrast / 100, bright: 1 - set.ink / 100, invert: set.invert, alpha}});
   if (id !== job) return; $('busy').style.display = 'none'; score = sc; retitle(); facts(); }
 const meta = () => ({title: set.title || 'Retrato', author: set.author, tempo: set.tempo, ensemble: set.mode === 'ens',
   subtitle: (set.style === 'libre' ? '' : 'Chacona ') + (set.mode === 'ens' ? INST[set.inst].ens(Engine.layout(lay()).nsys) : INST[set.inst].solo), part: INST[set.inst].p || INST[set.inst].n, program: INST[set.inst].prog, parts: INST[set.inst].parts, programs: INST[set.inst].progs, pedal: ['piano', 'rhodes'].includes(set.inst), flat: !!INST[set.inst].flat,
