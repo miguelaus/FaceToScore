@@ -12,12 +12,16 @@ const Engine = (() => {
   const VN = {open: [55, 62, 69, 76], frame: 5, top: 14, bow: 1}, VA = {open: [48, 55, 62, 69], frame: 5, top: 10, bow: 1},
     VC = {open: [36, 43, 50, 57], frame: 4, top: 10, bow: 1}, GT = {open: [40, 45, 50, 55, 59, 64], frame: 3, top: 12};
   const GROUPS = {keys: {clefs: ['g', 'f']}, violins: {clefs: ['g', 'g'], strings: [VN, VN], trem: 1},
-    guitars: {clefs: ['g8b', 'g8b'], strings: [GT, GT]}, quartet: {clefs: ['g', 'g', 'c', 'f'], strings: [VN, VN, VA, VC], trem: 1}};
+    guitars: {clefs: ['g8b', 'g8b'], strings: [GT, GT]}, quartet: {clefs: ['g', 'g', 'c', 'f'], strings: [VN, VN, VA, VC], trem: 1},
+    // secciones de orquesta: n = notas simultáneas (una por atril o divisi), lo..hi = registro real en MIDI
+    symphony: {clefs: ['g', 'g', 'g', 'g', 'f', 'g', 'c', 'f'], families: [[0, 1], [2, 4], [5, 7]], strings: [{n: 4, lo: 60, hi: 84}, {n: 4, lo: 52, hi: 84}, {n: 4, lo: 41, hi: 77},
+      {n: 4, lo: 54, hi: 82}, {n: 4, lo: 36, hi: 70}, {n: 5, lo: 55, hi: 88}, {n: 5, lo: 48, hi: 81}, {n: 5, lo: 36, hi: 69}]}};
   const CLEF = {g: {dia: 39, y: 3, key: 0}, g8b: {dia: 32, y: 3, key: 0}, c: {dia: 33, y: 2, key: .5}, f: {dia: 27, y: 1, key: 1}};
   const clefOf = (L, s) => L.clefs[s % L.group], isBass = (L, s) => s % L.group === L.group - 1, sysOf = (L, s) => Math.floor(s / L.group);
 
   // ¿hay una digitación para este acorde? midi de grave a agudo, cada nota en una cuerda distinta
   function fingering(midi, I) {
+    if (!I.open) return midi.length <= I.n && midi[0] >= I.lo && midi[midi.length - 1] <= I.hi;
     const go = (i, str, used) => { if (i === midi.length) { const st = used.filter(f => f > 0); return st.length <= 4 && (!st.length || Math.max(...st) - Math.min(...st) <= I.frame); }
       for (let k = str; k < I.open.length; k++) { if (I.bow && i && k !== str) break; const f = midi[i] - I.open[k]; if (f >= 0 && f <= I.top && go(i + 1, k + 1, [...used, f])) return true; } return false; };
     return go(0, 0, []);
@@ -328,8 +332,9 @@ const Engine = (() => {
           for (let b = 0; b < L.bars; b++) if (barHas(sc.grid, L, s, b)) r(L.x0 + b * L.barW, y + l - LINE / 2, L.barW + .01, LINE); }
       }
       if (up) { const h = PITCH * (L.group - 1) + 4; r(xl - .08, y, .16, h);
-        if (keys) g('brace', xl - 1.3, y + h, 2.6, h / 4); else { r(xl - .9, y - .3, .45, h + .6); g('btop', xl - .9, y - .3, .7); g('bbot', xl - .9, y + h + .3, .7); } }
-      if (up && dyn && (!s || meta.ensemble || dyn[sys] !== dyn[sys - 1])) g(DYN[dyn[sys]], xl + 3.4, y + 6.1);
+        if (keys) g('brace', xl - 1.3, y + h, 2.6, h / 4); else for (const [a, b] of GROUPS[L.kind].families || [[0, L.group - 1]]) { const ya = y + a * PITCH, yb = y + b * PITCH + 4; r(xl - .9, ya - .3, .45, yb - ya + .6); g('btop', xl - .9, ya - .3, .7); g('bbot', xl - .9, yb + .3, .7); } }
+      if (meta.abbr) ops.push(['t', meta.abbr[row], xl - 1.3, y + 2.5, 1.5, 'r', '']);
+      if ((up || meta.abbr) && dyn && (!sys || meta.ensemble || dyn[sys] !== dyn[sys - 1])) g(DYN[dyn[sys]], xl + 3.4, y + 6.1);
       if (meta.ensemble && up && s + L.group < L.S) r(xl - .08, y, .16, PITCH * L.group);
       const c = keys ? cl + ['8b', '', '8a'][reg + 1] : cl;
       g(c, xl + .35, y + CLEF[cl].y);

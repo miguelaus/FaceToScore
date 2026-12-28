@@ -18,7 +18,7 @@ Después, abrir <http://localhost:8000>. También funciona en GitHub Pages: *Set
 
 - Encuadra el rostro, permite quitar el fondo de la foto y elige las notas para que la tinta de la partitura reproduzca la imagen.
 - Escribe una chacona con armonía, melodía, matices y pedal.
-- Once formaciones: piano, arpa, clavecín, órgano, piano eléctrico, marimba, orquesta de cuerdas, dos guitarras, dos violines, cuarteto de cuerdas y coro.
+- Doce formaciones: piano, arpa, clavecín, órgano, piano eléctrico, marimba, orquesta sinfónica, orquesta de cuerdas, dos guitarras, dos violines, cuarteto de cuerdas y coro.
 - Comprueba que los compases sumen 4/4 y que los acordes respeten los límites de cada instrumento.
 - Descarga PDF, PNG, MusicXML y MIDI.
 
