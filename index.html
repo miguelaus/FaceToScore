@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8">
+<html lang="es" data-v="11"><head><meta charset="utf-8">
 <title>Rostro en clave</title>
 <meta name="claude:search" content="App que convierte la foto de un rostro en una partitura real y tocable donde la cara se ve dibujada por las notas. Se sube una foto, se quita o deja el fondo, se elige instrumento, de piano a orquesta sinfónica, y género musical, de barroco a tango o jazz, y se escucha o descarga en PDF, PNG, MusicXML y MIDI. La partitura cuelga en una pared oscura de galería junto a un panel de trabajo sobrio. Música visual, Augenmusik, eye music, retrato en partitura.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -48,6 +48,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 #time{font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim);white-space:nowrap}
 .vol{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--dim)}.vol input{width:90px}
 #msg{grid-column:1/-1;margin:0;font-size:14px;color:var(--dim);min-height:1.5em}
+#msg.bad{color:#fff;background:#a3122a;padding:6px 10px;font-size:15px;white-space:normal!important}
 #split-box{display:flex;align-items:center;gap:12px;flex-basis:100%;font-size:14px;color:var(--dim)}#split-box input{flex:1}
 #stage{position:relative}.zoom{display:flex;gap:4px}
 /* escritorio y tablet: obra a la izquierda, panel a la derecha */
@@ -175,5 +176,5 @@ hr{border:0;border-top:1px solid var(--rule);margin:4px 0;width:100%}
 </style>
 <dialog id="ask" aria-labelledby="ask-t"><h2 id="ask-t">¿Qué hacemos con el fondo?</h2><p>Sin fondo, el rostro suele leerse más claro en la partitura. Podés cambiarlo después.</p>
   <div><button id="ask-con"><canvas id="p-con"></canvas>Dejar la foto tal cual</button><button id="ask-sin"><canvas id="p-sin"></canvas>Quitar el fondo</button></div></dialog>
-<script src="pico.js"></script><script src="data.js"></script><script src="engine.js"></script><script src="recorte.js"></script><script src="export.js"></script><script src="app.js"></script>
+<script src="pico.js?v=11"></script><script src="data.js?v=11"></script><script src="engine.js?v=11"></script><script src="recorte.js?v=11"></script><script src="export.js?v=11"></script><script src="app.js?v=11"></script>
 </body></html>

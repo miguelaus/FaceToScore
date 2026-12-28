@@ -1,5 +1,8 @@
 /* Rostro en clave: interfaz, sonido y descargas. */
-{
+const BUILD = '11', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
+// Si el navegador guardó una página de otra versión, la vuelve a pedir una sola vez.
+if (document.documentElement.dataset.v !== BUILD && !new URLSearchParams(location.search).has('v')) location.replace(location.pathname + '?v=' + BUILD);
+else {
 const $ = id => document.getElementById(id), nf = new Intl.NumberFormat('es-AR');
 // max: notas por mano · narrow: extensión central · pedal: resuena hasta cambiar de compás · loop: sonido sostenido
 // rows: grabaciones por pentagrama [voces agudas, voces graves] · pan: lugar en la sala (-1 izquierda, 1 derecha) · hall: segundos de reverberación
@@ -75,10 +78,11 @@ function autoCrop() { preview(); let f = null; try { f = findFace(); } catch (e)
   if (f) { const c = $('crop'), base = Math.max(c.width / img.width, c.height / img.height); crop.z = c.width / (f.s * 1.36 * img.width) / base; crop.x = f.x; crop.y = f.y - f.s * img.width / img.height * .04; }
   else crop = {x: .5, y: .5, z: 1};
   preview(); }
-async function load(src, name) { stop();
+let kind = '';
+async function load(src, name) { stop(); $('msg').classList.remove('bad');
   try { const i = new Image(); i.src = src; await i.decode();
     const k = Math.min(1, 2000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = i.naturalWidth * k; c.height = i.naturalHeight * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); img = c;
-  } catch { return say('No pude abrir esa imagen. Probá con un archivo JPG o PNG.'); }
+  } catch { $('msg').classList.add('bad'); return say(/heic|heif/i.test(kind) ? 'Tu navegador no puede abrir fotos HEIC de iPhone. Guardala como JPG o abrí la app en Safari.' : 'No pude abrir esa imagen. Probá con un archivo JPG o PNG.'); }
   cut = null; setBg('con'); const me = img;
   $('sample-note').textContent = name ? 'Muestra: ' + name + '.' : 'O probá con una de las esculturas de muestra.';
   autoCrop();
@@ -89,9 +93,9 @@ async function load(src, name) { stop();
 let cutter = null, model = null;
 function setBg(v) { bg = v; $('bg-' + v).checked = true; }
 async function masks(inputs) { // en un Worker si se puede
-  model ??= await (await fetch('recorte-modelo.json')).json();
+  model ??= await (await fetch('recorte-modelo.json' + V)).json();
   return new Promise(res => { const local = () => setTimeout(() => res(inputs.map(i => Recorte.run(model, i))), 30), id = Math.random();
-    try { if (!cutter) { cutter = new Worker('recorte.js'); cutter.fresh = true; } } catch { return local(); }
+    try { if (!cutter) { cutter = new Worker('recorte.js' + V); cutter.fresh = true; } } catch { return local(); }
     cutter.onmessage = e => { if (e.data.id === id) res(e.data.masks); }; cutter.onerror = e => { e.preventDefault(); cutter = null; local(); };
     cutter.postMessage({id, m: cutter.fresh ? model : null, inputs}); cutter.fresh = false; }); }
 async function getCut() { if (cut || !img) return; const src = img, N = Recorte.N, k = Math.min(1, 1100 / Math.max(src.width, src.height)), w = Math.round(src.width * k), h = Math.round(src.height * k);
@@ -114,7 +118,7 @@ function ask() { return new Promise(res => { const L = Engine.layout(lay()); for
 $('bg').addEventListener('change', async e => { const v = e.target.value; if (v === 'sin' && !cut) { say('Separando a la persona del fondo…'); const me = img; try { await getCut(); } catch (x) { console.warn(x); } if (img !== me) return;
     if (!cut) { setBg('con'); return say('No pude separar a la persona del fondo en esta foto. Probá con otra o usá «Desvanecer los bordes».'); } }
   setBg(v); preview(); make(); });
-const takeFile = f => { if (!f) return; const u = URL.createObjectURL(f); load(u).finally(() => URL.revokeObjectURL(u)); };
+const takeFile = f => { if (!f) return; kind = f.type + ' ' + f.name; const u = URL.createObjectURL(f); load(u).finally(() => URL.revokeObjectURL(u)); };
 $('photo-input').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
 addEventListener('dragover', e => { e.preventDefault(); if ([...e.dataTransfer.types].includes('Files')) document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); takeFile(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) takeFile(f); });
@@ -133,7 +137,7 @@ function run(msg) { // el trabajo pesado va en un Worker; si no se puede, en la 
   return new Promise(async res => {
     const local = () => setTimeout(() => { const L = Engine.layout(msg.layout); res(Engine.compose(L, Engine.prepare(msg.gray, msg.w, msg.h, msg.image), msg.opt)); }, 30);
     if (worker) worker.terminate(); worker = null;
-    try { worker = new Worker('engine.js'); } catch { return local(); }
+    try { worker = new Worker('engine.js' + V); } catch { return local(); }
     worker.onmessage = e => { if (e.data.sc) { const s = e.data.sc; s.L = {...Engine.layout(msg.layout), ...s.L}; res(s); } else $('busy').firstChild.style.width = 10 + e.data.p * 90 + '%'; };
     worker.onerror = e => { e.preventDefault(); worker = null; local(); };
     worker.postMessage(msg);
@@ -208,7 +212,7 @@ for (const k of ['title', 'author', 'tempo']) $(k).addEventListener('input', () 
 // ---------- sonido ----------
 let ac = null, master = null, dry = null, send = null, hallNow = null, play = null, asked = 0, seeking = false, meter = null, wave = null, level = 0; const banks = {}, halls = {}, loud = () => (set.vol / 100) ** 1.6 * 1.25;
 // Banco de grabaciones: una o dos intensidades, una muestra cada dos o tres semitonos, con su corrección de afinación.
-function sound(k) { return banks[k] ??= (async () => { const res = await fetch(`sonido-${k}.json`); if (!res.ok) throw Error(res.status); const j = await res.json(), dc = new OfflineAudioContext(2, 1, touch ? 24000 : 32000);
+function sound(k) { return banks[k] ??= (async () => { const res = await fetch(`sonido-${k}.json${V}`); if (!res.ok) throw Error(res.status); const j = await res.json(), dc = new OfflineAudioContext(2, 1, touch ? 24000 : 32000);
   const layers = j.layers || [Object.fromEntries(Object.entries(j.notes).map(([m, b]) => [m, [b, 0, j.gain * 1.1]]))], sus = j.layers ? j.sus : 1;
   const one = async ([b, cents, g]) => { const buf = await dc.decodeAudioData(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer), d = buf.getChannelData(0), sr = buf.sampleRate; let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); let i = 0; while (i < d.length && Math.abs(d[i]) < pk * .02) i++;
     const n = {buf, off: Math.max(0, i / sr - .003), cents, g};
