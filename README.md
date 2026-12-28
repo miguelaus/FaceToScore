@@ -17,8 +17,10 @@ Después, abrir <http://localhost:8000>. También funciona en GitHub Pages: *Set
 ## Qué hace
 
 - Encuadra el rostro, permite quitar el fondo de la foto y elige las notas para que la tinta de la partitura reproduzca la imagen.
-- Escribe una chacona con armonía, melodía, matices y pedal.
-- Doce formaciones: piano, arpa, clavecín, órgano, piano eléctrico, marimba, orquesta sinfónica, orquesta de cuerdas, dos guitarras, dos violines, cuarteto de cuerdas y coro.
+- Escribe música con armonía, melodía, matices y pulso, en once géneros: chacona, barroco, romántico, impresionista, minimalista, tango, jazz, bossa nova, flamenco, ambient y «solo la imagen».
+- Suma, con dosis regulable, dominantes secundarios, intercambio modal, sustitución tritonal, retardos, tonicizaciones, modulación métrica, polirritmia, armonía cuartal, politonalidad y pasajes de doce sonidos.
+- Doce formaciones: piano, clavecín, órgano, piano eléctrico, arpa, dos guitarras, marimba, dos violines, cuarteto de cuerdas, orquesta de cuerdas, orquesta sinfónica y coro.
+- Suena con grabaciones de instrumentos reales.
 - Comprueba que los compases sumen 4/4 y que los acordes respeten los límites de cada instrumento.
 - Descarga PDF, PNG, MusicXML y MIDI.
 
@@ -26,7 +28,8 @@ Después, abrir <http://localhost:8000>. También funciona en GitHub Pages: *Set
 
 | Archivo | Contenido |
 |---|---|
-| `index.html` | Página, controles y reproducción |
+| `index.html` | Página y estilos |
+| `app.js` | Controles, reproducción y descargas |
 | `engine.js` | De la imagen a la notación |
 | `export.js` | PDF, MusicXML, MIDI y zip |
 | `data.js` | Glifos musicales, detector de rostros e imágenes de muestra |
@@ -39,6 +42,12 @@ Después, abrir <http://localhost:8000>. También funciona en GitHub Pages: *Set
 - Glifos: [Bravura](https://github.com/steinbergmedia/bravura), Steinberg, SIL OFL 1.1.
 - Detección de rostros: [pico](https://github.com/nenadmarkus/pico) y [picojs](https://github.com/nenadmarkus/picojs), Nenad Markuš, MIT.
 - Recorte del fondo: modelo [MediaPipe Selfie Segmentation](https://github.com/google-ai-edge/mediapipe), Google, [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Convertido a JSON.
-- Piano: Salamander Grand Piano, Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Recortado y recomprimido.
-- Demás instrumentos: FluidR3 GM, Frank Wen, vía [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Selección de notas.
+- Piano: [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano), Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- Piano eléctrico: [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d), Jeff Learman, CC BY.
+- Violín, secciones de cuerda, contrabajo, maderas y metales: [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios, CC0.
+- Arpa, clavecín, órgano y marimba: [VCSL](https://github.com/sgossner/VCSL), Versilian Studios, CC0.
+- Guitarra: [Spanish Classical Guitar](https://github.com/freepats/spanish-classical-guitar), FreePats, CC0.
+- Violonchelo solista: [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments), CC BY 3.0.
+- Coro: FluidR3 GM, Frank Wen, vía [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), CC BY 3.0.
+- Todas las grabaciones fueron recortadas, afinadas, niveladas y recomprimidas.
 - Esculturas de muestra: imágenes generadas a partir de modelos 3D de [common-3d-test-models](https://github.com/alecjacobson/common-3d-test-models).

@@ -1,332 +1,148 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Rostro en clave</title>
-<meta name="claude:search" content="App que convierte la foto de un rostro en una partitura real, para piano, arpa, clavecín, órgano, piano eléctrico, marimba, orquesta sinfónica, dos guitarras, dos violines, cuarteto de cuerdas, orquesta de cuerdas o coro, y tocable donde la cara se ve dibujada por las notas. Se sube una foto, se encuadra, se elige dejar o quitar el fondo, se ajusta el detalle y se escucha o descarga en PDF, PNG, MusicXML y MIDI. Hoja blanca de música grabada sobre fondo rojo fieltro. La música es una chacona con armonía, melodía, matices y pedal, en varios caracteres. Música visual, Augenmusik, eye music, retrato en partitura.">
+<meta name="claude:search" content="App que convierte la foto de un rostro en una partitura real y tocable donde la cara se ve dibujada por las notas. Se sube una foto, se quita o deja el fondo, se elige instrumento, de piano a orquesta sinfónica, y género musical, de barroco a tango o jazz, y se escucha o descarga en PDF, PNG, MusicXML y MIDI. La partitura cuelga en una pared oscura de galería junto a un panel de trabajo sobrio. Música visual, Augenmusik, eye music, retrato en partitura.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-9%20-4%2060%2060%22%3E%3Crect%20x%3D%22-9%22%20y%3D%22-4%22%20width%3D%2260%22%20height%3D%2260%22%20rx%3D%2212%22%20fill%3D%22%231a1a1c%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%232dffc8%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M13.00%202.00L12.86%202.36L12.72%202.72L12.59%203.08L12.45%203.44L12.31%203.80L12.18%204.17L12.04%204.53L11.91%204.89L11.77%205.25L11.64%205.61L11.50%205.97L11.37%206.33L11.24%206.69L11.11%207.05L10.97%207.41L10.81%207.77L10.65%208.14L10.49%208.50L10.32%208.86L10.15%209.22L9.98%209.58L9.82%209.94L9.66%2010.30L9.51%2010.66L9.38%2011.02L9.26%2011.38L9.16%2011.74L9.09%2012.11L9.03%2012.47L9.00%2012.83L9.01%2013.19L9.05%2013.55L9.13%2013.91L9.24%2014.27L9.36%2014.63L9.50%2014.99L9.63%2015.35L9.76%2015.71L9.86%2016.08L9.95%2016.44L9.99%2016.80L10.00%2017.16L9.95%2017.52L9.88%2017.88L9.77%2018.24L9.65%2018.60L9.51%2018.96L9.35%2019.32L9.10%2019.68L8.80%2020.05L8.44%2020.41L8.04%2020.77L7.61%2021.13L7.15%2021.49L6.69%2021.85L6.22%2022.21L5.77%2022.57L5.33%2022.93L4.87%2023.29L4.31%2023.65L3.71%2024.02L3.13%2024.38L2.62%2024.74L2.23%2025.10L2.02%2025.46L2.03%2025.82L2.19%2026.18L2.48%2026.54L2.88%2026.90L3.91%2027.26L6.01%2027.62L7.25%2027.98L7.21%2028.35L7.09%2028.71L6.93%2029.07L6.73%2029.43L6.33%2029.79L5.76%2030.15L5.28%2030.51L5.15%2030.87L5.83%2031.23L6.68%2031.59L6.81%2031.95L6.33%2032.32L5.75%2032.68L5.50%2033.04L5.89%2033.40L6.63%2033.76L7.29%2034.12L7.49%2034.48L7.30%2034.84L6.93%2035.20L6.48%2035.56L6.07%2035.92L5.80%2036.29L5.76%2036.65L5.81%2037.01L5.93%2037.37L6.10%2037.73L6.31%2038.09L6.56%2038.45L6.84%2038.81L7.21%2039.17L7.97%2039.53L9.00%2039.89L10.11%2040.26L11.09%2040.62L11.73%2040.98L12.08%2041.34L12.41%2041.70L12.70%2042.06L12.95%2042.42L13.22%2043.52L13.63%2044.55L14.17%2045.50L14.82%2046.36L15.58%2047.15L16.44%2047.86L17.37%2048.49L18.37%2049.04L19.42%2049.50L20.51%2049.88L21.63%2050.18L22.77%2050.39L23.91%2050.51L25.04%2050.55L26.14%2050.50L27.22%2050.36L28.24%2050.13L29.21%2049.82L30.10%2049.41L30.90%2048.91L31.61%2048.31L32.21%2047.63L32.68%2046.85L33.01%2045.97L33.20%2045.00L33.08%2044.28L32.96%2043.55L32.84%2042.80L32.72%2042.04L32.60%2041.27L32.48%2040.49L32.36%2039.69L32.24%2038.89L32.11%2038.07L31.98%2037.24L31.86%2036.40L31.73%2035.55L31.59%2034.69L31.46%2033.83L31.32%2032.95L31.19%2032.06L31.05%2031.17L30.90%2030.26L30.76%2029.35L30.61%2028.43L30.46%2027.51L30.31%2026.57L30.15%2025.64L30.00%2024.71L29.85%2023.78L29.70%2022.85L29.55%2021.93L29.41%2021.01L29.27%2020.11L29.13%2019.21L29.00%2018.33L28.88%2017.47L28.77%2016.62L28.68%2015.77L28.60%2014.94L28.55%2014.12L28.52%2013.31L28.52%2012.51L28.55%2011.71L28.61%2010.92L28.71%2010.14L28.84%209.37L29.01%208.61L29.22%207.86L29.46%207.13L29.74%206.42L30.06%205.74L30.41%205.08L30.80%204.45L31.21%203.86L31.65%203.34L32.09%202.90L32.53%202.58L32.96%202.40L33.35%202.39L33.71%202.56L34.02%202.90L34.29%203.38L34.51%203.97L34.69%204.64L34.82%205.36L34.91%206.10L34.95%206.84L34.94%207.57L34.89%208.30L34.79%209.02L34.65%209.73L34.47%2010.43L34.25%2011.13L33.98%2011.81L33.68%2012.48L33.34%2013.14L32.96%2013.78L32.54%2014.42L32.10%2015.05L31.62%2015.66L31.12%2016.27L30.59%2016.87L30.03%2017.46L29.46%2018.05L28.86%2018.62L28.26%2019.20L27.65%2019.78L27.03%2020.36L26.42%2020.94L25.81%2021.54L25.22%2022.14L24.65%2022.76L24.11%2023.39L23.59%2024.05L23.10%2024.72L22.66%2025.41L22.26%2026.11L21.91%2026.83L21.61%2027.56L21.38%2028.31L21.21%2029.07L21.11%2029.85L21.09%2030.63L21.14%2031.42L21.26%2032.20L21.45%2032.98L21.71%2033.74L22.04%2034.47L22.42%2035.18L22.87%2035.84L23.37%2036.46L23.93%2037.02L24.53%2037.53L25.18%2037.98L25.87%2038.38L26.59%2038.71L27.33%2038.98L28.11%2039.18L28.89%2039.32L29.69%2039.39L30.50%2039.40L31.30%2039.33L32.09%2039.20L32.87%2039.01L33.62%2038.75L34.34%2038.42L35.01%2038.04L35.64%2037.60L36.20%2037.10L36.71%2036.54L37.14%2035.93L37.50%2035.29L37.79%2034.61L38.00%2033.90L38.13%2033.18L38.18%2032.46L38.14%2031.73L38.03%2031.01L37.82%2030.32L37.54%2029.65L37.19%2029.01L36.78%2028.42L36.31%2027.88L35.79%2027.40L35.22%2026.99L34.62%2026.66L33.98%2026.40L33.32%2026.23L32.64%2026.14L31.95%2026.12L31.26%2026.18L30.58%2026.31L29.91%2026.52L29.26%2026.79L28.64%2027.13L28.07%2027.53L27.55%2027.98L27.10%2028.47L26.73%2028.99L26.45%2029.54L26.27%2030.11L26.21%2030.69L26.24%2031.27L26.37%2031.85L26.57%2032.40L26.84%2032.93L27.16%2033.42L27.52%2033.86L27.92%2034.24L28.34%2034.56L28.77%2034.79L29.19%2034.95L29.60%2035.00%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Instrument+Sans:wght@400;500;600&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
-:root{color-scheme:dark;--felt:#8e1b2e;--deep:#6d1022;--ink:#fff5f2;--soft:#f3c9c6;--paper:#fff;--line:#b9505d}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Old Standard TT","Times New Roman",serif;line-height:1.05;margin:0;text-wrap:balance}
-button,select,input[type=text],.file{font:inherit;min-height:44px;border-radius:4px;border:1px solid var(--line);background:var(--deep);color:var(--ink);padding:8px 14px}
-button,.file{cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-button:hover,.file:hover{border-color:var(--ink)}
-.go{background:var(--paper);color:#6d1022;border-color:var(--paper);font-weight:600}
-:focus-visible,.file:focus-within{outline:3px solid #fff;outline-offset:2px}
-button:disabled{opacity:.5;cursor:default}
-input[type=range]{width:100%;height:32px;margin:0;accent-color:#fff}
+:root{color-scheme:light dark;--wall:light-dark(#2a2a2c,#101011);--bar:light-dark(#222224,#0b0b0c);--on:#f4f4f4;--dim:#b4b4b8;--hair:#ffffff2b;--panel:light-dark(#fff,#1a1a1c);--ink:light-dark(#141415,#f1f1f2);--soft:light-dark(#5d5d62,#a9a9ae);--rule:light-dark(#dededf,#363639);--fill:light-dark(#f3f3f4,#26262a);--red:light-dark(#00806a,#4dffd2);--n1:#c6ff3d;--n2:#2dffc8;--n3:#38c6ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@property --s{syntax:'<percentage>';inherits:true;initial-value:0%}@property --a{syntax:'<angle>';inherits:true;initial-value:0deg}
+@keyframes sweep{to{--s:100%}}@keyframes turn{to{--a:360deg}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0}body{background:var(--panel);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Bodoni Moda","Bodoni 72",Didot,"Times New Roman",serif;font-weight:500;line-height:1.08;margin:0;text-wrap:balance}
+button,select,input[type=text],.file{font:inherit;font-size:15px;min-height:44px;border-radius:2px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);padding:8px 14px}
+button,.file{cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center}
+button,.file{position:relative}
+/* un haz de luz recorre el borde al pasar por encima y en los botones principales */
+button::after,.file::after{content:"";position:absolute;inset:-1px;padding:1.5px;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:conic-gradient(from var(--a),transparent 0 52%,var(--n3) 66%,var(--n2) 80%,var(--n1) 92%,transparent);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+button:hover::after,.file:hover::after,button[aria-pressed=true]::after,.go::after,.on #play::after{opacity:1;animation:turn 4.5s linear infinite}[role=tab]::after{display:none}
+button:hover,.file:hover{border-color:var(--soft)}select,input[type=text]{width:100%;font-size:16px}
+:focus-visible,.file:focus-within{outline:2px solid var(--red);outline-offset:2px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:32px;margin:0;background:none;cursor:pointer;--t:var(--rule);--k:var(--ink);--p:0%;--beam:linear-gradient(90deg,var(--n3),var(--n2) calc(var(--s) - 22%),var(--n1) var(--s),var(--n2) calc(var(--s) + 22%),var(--n3));animation:sweep 6s ease-in-out infinite alternate}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:var(--beam) 0 0/var(--p) 100% no-repeat,var(--t)}input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:var(--beam) 0 0/var(--p) 100% no-repeat,var(--t)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--k);margin-top:-6.5px;border:0;transition:box-shadow .2s}input[type=range]:is(:hover,:active)::-webkit-slider-thumb{box-shadow:0 0 0 4px color-mix(in srgb,var(--n2) 38%,transparent)}input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--k);border:0}
+.vis{position:absolute;opacity:0;width:1px;height:1px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:22px max(4vw,16px) 18px}
-header h1{font-size:clamp(32px,4.4vw,46px)}
-header p{margin:4px 0 0;color:var(--soft);max-width:56ch}
-.vis{position:absolute;opacity:0;width:1px;height:1px}
-</style>
-<header>
-  <div><h1>Rostro en clave</h1><p>Subí la foto de una cara y leela, tocala o escuchala como partitura. La foto se procesa en tu navegador y no se envía a ningún lado.</p></div>
-  <label class="file go">Subir una foto<input class="vis" type="file" id="photo-input" accept="image/*"></label>
-</header>
-<style>
-main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:0 max(4vw,16px) 40px}
-@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 340px;align-items:start}main>section{position:sticky;top:8px}}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.bar output{margin-left:auto;color:var(--soft);font-variant-numeric:tabular-nums}
-#view{overflow:auto;max-height:calc(100vh - 68px);min-height:420px;background:var(--deep);border-radius:4px;padding:14px;position:relative}
-#sheet{position:relative;margin:0 auto;box-shadow:0 10px 30px #3d060f;background:#fff}
+#app{display:grid;grid-template-columns:minmax(0,1fr)}
+#stage{background:var(--wall);color:var(--on);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#stage button{background:transparent;color:var(--on);border-color:transparent;min-height:40px;padding:6px 11px}#stage button:hover{border-color:var(--hair)}#stage button[aria-pressed=true]{background:#fff;color:#141415}
+#stage :focus-visible{outline-color:#fff}#stage input[type=range]{--t:#ffffff4d;--k:#fff}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:12px 20px;border-bottom:1px solid var(--hair)}
+.top svg{height:48px;width:38px;flex:none;overflow:visible}
+.spark{stroke:var(--n1);stroke-width:2;stroke-dasharray:9 91;stroke-dashoffset:9;animation:run 9s linear infinite;filter:drop-shadow(0 0 2px var(--n1))}
+@keyframes run{0%{stroke-dashoffset:9;opacity:0}6%{opacity:1}50%{stroke:var(--n2)}62%{opacity:1}70%,100%{stroke-dashoffset:-91;opacity:0}}.top h1{font-size:25px;margin:0 auto 0 8px;white-space:nowrap}
+#view{overflow:auto;display:grid;place-items:center;position:relative}
+#sheet{position:relative;background:#fff;box-shadow:0 1px 2px #0006,0 22px 50px #0008;margin:28px}
 #score{display:block;width:100%;height:100%;cursor:pointer}
-#cursor{position:absolute;display:none;background:#e0002d55;pointer-events:none}
-#busy{position:absolute;inset:0 0 auto 0;height:5px;background:#fff3;display:none}#busy i{display:block;height:100%;width:0;background:#e0002d}
-#msg{min-height:1.5em;margin:10px 0 0;color:var(--soft)}
+#veil,#seam,#cursor{position:absolute;display:none;pointer-events:none}#seam{width:2px;margin-left:-1px;background:#00b893;box-shadow:0 0 8px var(--n2)}#cursor{background:#b9ff1f80;mix-blend-mode:multiply}
+#busy{position:absolute;inset:0 0 auto 0;height:3px;background:#0002;display:none}#busy i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38c6ff,#00d3a4,#a8e600)}
+.deck{background:var(--bar);padding:10px 20px 12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 18px;align-items:center}
+#stage #play{background:#fff;color:#141415;min-width:112px;min-height:44px;box-shadow:0 0 calc(var(--lvl,0)*26px) calc(var(--lvl,0)*3px) color-mix(in srgb,var(--n2) 55%,transparent);font-weight:600;font-variant-numeric:tabular-nums}
+#time{font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim);white-space:nowrap}
+.vol{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--dim)}.vol input{width:90px}
+#msg{grid-column:1/-1;margin:0;font-size:14px;color:var(--dim);min-height:1.5em}
+#split-box{display:flex;align-items:center;gap:12px;flex-basis:100%;font-size:14px;color:var(--dim)}#split-box input{flex:1}
+@media(max-width:719px){#sheet{margin:12px}.top{padding:10px 12px}.deck{padding:10px 12px;grid-template-columns:auto minmax(0,1fr)}#time{grid-column:1/-1;grid-row:2}.vol{grid-column:1/-1}.vol input{flex:1;width:auto}}
+@media(min-width:720px){html,body,#app{height:100%}#app{grid-template-columns:minmax(0,1fr) clamp(300px,29vw,372px);grid-template-rows:minmax(0,1fr);height:100dvh;min-height:560px}#stage{min-height:0}#panel{min-height:0;overflow:auto}}
+@media(min-width:720px) and (max-width:1000px){.deck{grid-template-columns:auto minmax(0,1fr) auto}.vol{display:none}}
+#stage:fullscreen{width:100vw;height:100vh}
 </style>
-<main>
-<section aria-label="Partitura">
-  <div class="bar">
-    <button id="play" class="go">Escuchar</button>
-    <button id="out" aria-label="Alejar">−</button><button id="in" aria-label="Acercar">+</button><button id="fit">Ver entera</button>
-    <output id="time"></output>
+<div id="app">
+<section id="stage" aria-label="Partitura">
+  <div class="top">
+    <svg id="logo" viewBox="0 0 41 52" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="lg" pathLength="100" stroke="#fff" stroke-width="2" d="M13.00 2.00L12.86 2.36L12.72 2.72L12.59 3.08L12.45 3.44L12.31 3.80L12.18 4.17L12.04 4.53L11.91 4.89L11.77 5.25L11.64 5.61L11.50 5.97L11.37 6.33L11.24 6.69L11.11 7.05L10.97 7.41L10.81 7.77L10.65 8.14L10.49 8.50L10.32 8.86L10.15 9.22L9.98 9.58L9.82 9.94L9.66 10.30L9.51 10.66L9.38 11.02L9.26 11.38L9.16 11.74L9.09 12.11L9.03 12.47L9.00 12.83L9.01 13.19L9.05 13.55L9.13 13.91L9.24 14.27L9.36 14.63L9.50 14.99L9.63 15.35L9.76 15.71L9.86 16.08L9.95 16.44L9.99 16.80L10.00 17.16L9.95 17.52L9.88 17.88L9.77 18.24L9.65 18.60L9.51 18.96L9.35 19.32L9.10 19.68L8.80 20.05L8.44 20.41L8.04 20.77L7.61 21.13L7.15 21.49L6.69 21.85L6.22 22.21L5.77 22.57L5.33 22.93L4.87 23.29L4.31 23.65L3.71 24.02L3.13 24.38L2.62 24.74L2.23 25.10L2.02 25.46L2.03 25.82L2.19 26.18L2.48 26.54L2.88 26.90L3.91 27.26L6.01 27.62L7.25 27.98L7.21 28.35L7.09 28.71L6.93 29.07L6.73 29.43L6.33 29.79L5.76 30.15L5.28 30.51L5.15 30.87L5.83 31.23L6.68 31.59L6.81 31.95L6.33 32.32L5.75 32.68L5.50 33.04L5.89 33.40L6.63 33.76L7.29 34.12L7.49 34.48L7.30 34.84L6.93 35.20L6.48 35.56L6.07 35.92L5.80 36.29L5.76 36.65L5.81 37.01L5.93 37.37L6.10 37.73L6.31 38.09L6.56 38.45L6.84 38.81L7.21 39.17L7.97 39.53L9.00 39.89L10.11 40.26L11.09 40.62L11.73 40.98L12.08 41.34L12.41 41.70L12.70 42.06L12.95 42.42L13.22 43.52L13.63 44.55L14.17 45.50L14.82 46.36L15.58 47.15L16.44 47.86L17.37 48.49L18.37 49.04L19.42 49.50L20.51 49.88L21.63 50.18L22.77 50.39L23.91 50.51L25.04 50.55L26.14 50.50L27.22 50.36L28.24 50.13L29.21 49.82L30.10 49.41L30.90 48.91L31.61 48.31L32.21 47.63L32.68 46.85L33.01 45.97L33.20 45.00L33.08 44.28L32.96 43.55L32.84 42.80L32.72 42.04L32.60 41.27L32.48 40.49L32.36 39.69L32.24 38.89L32.11 38.07L31.98 37.24L31.86 36.40L31.73 35.55L31.59 34.69L31.46 33.83L31.32 32.95L31.19 32.06L31.05 31.17L30.90 30.26L30.76 29.35L30.61 28.43L30.46 27.51L30.31 26.57L30.15 25.64L30.00 24.71L29.85 23.78L29.70 22.85L29.55 21.93L29.41 21.01L29.27 20.11L29.13 19.21L29.00 18.33L28.88 17.47L28.77 16.62L28.68 15.77L28.60 14.94L28.55 14.12L28.52 13.31L28.52 12.51L28.55 11.71L28.61 10.92L28.71 10.14L28.84 9.37L29.01 8.61L29.22 7.86L29.46 7.13L29.74 6.42L30.06 5.74L30.41 5.08L30.80 4.45L31.21 3.86L31.65 3.34L32.09 2.90L32.53 2.58L32.96 2.40L33.35 2.39L33.71 2.56L34.02 2.90L34.29 3.38L34.51 3.97L34.69 4.64L34.82 5.36L34.91 6.10L34.95 6.84L34.94 7.57L34.89 8.30L34.79 9.02L34.65 9.73L34.47 10.43L34.25 11.13L33.98 11.81L33.68 12.48L33.34 13.14L32.96 13.78L32.54 14.42L32.10 15.05L31.62 15.66L31.12 16.27L30.59 16.87L30.03 17.46L29.46 18.05L28.86 18.62L28.26 19.20L27.65 19.78L27.03 20.36L26.42 20.94L25.81 21.54L25.22 22.14L24.65 22.76L24.11 23.39L23.59 24.05L23.10 24.72L22.66 25.41L22.26 26.11L21.91 26.83L21.61 27.56L21.38 28.31L21.21 29.07L21.11 29.85L21.09 30.63L21.14 31.42L21.26 32.20L21.45 32.98L21.71 33.74L22.04 34.47L22.42 35.18L22.87 35.84L23.37 36.46L23.93 37.02L24.53 37.53L25.18 37.98L25.87 38.38L26.59 38.71L27.33 38.98L28.11 39.18L28.89 39.32L29.69 39.39L30.50 39.40L31.30 39.33L32.09 39.20L32.87 39.01L33.62 38.75L34.34 38.42L35.01 38.04L35.64 37.60L36.20 37.10L36.71 36.54L37.14 35.93L37.50 35.29L37.79 34.61L38.00 33.90L38.13 33.18L38.18 32.46L38.14 31.73L38.03 31.01L37.82 30.32L37.54 29.65L37.19 29.01L36.78 28.42L36.31 27.88L35.79 27.40L35.22 26.99L34.62 26.66L33.98 26.40L33.32 26.23L32.64 26.14L31.95 26.12L31.26 26.18L30.58 26.31L29.91 26.52L29.26 26.79L28.64 27.13L28.07 27.53L27.55 27.98L27.10 28.47L26.73 28.99L26.45 29.54L26.27 30.11L26.21 30.69L26.24 31.27L26.37 31.85L26.57 32.40L26.84 32.93L27.16 33.42L27.52 33.86L27.92 34.24L28.34 34.56L28.77 34.79L29.19 34.95L29.60 35.00"/><use href="#lg" class="spark"/></svg>
+    <h1>Rostro en clave</h1>
+    <button id="compare" aria-pressed="false" aria-label="Comparar con la foto">Comparar</button>
+    <button id="out" aria-label="Alejar">−</button><button id="in" aria-label="Acercar">+</button><button id="fit">Entera</button><button id="room">Modo sala</button>
+    <label id="split-box" hidden>Partitura<input type="range" id="split" min="0" max="100" value="50" aria-label="Cuánta foto se ve sobre la partitura">Foto</label>
   </div>
-  <div id="view" tabindex="0" aria-label="Partitura, desplazable"><div id="sheet"><canvas id="score" role="img" aria-label="Partitura cuyas notas forman un rostro"></canvas><div id="cursor"></div><div id="busy"><i></i></div></div></div>
-  <p id="msg" role="status">Preparando la partitura…</p>
+  <div id="view" tabindex="0" aria-label="Partitura, desplazable"><div id="sheet"><canvas id="score" role="img" aria-label="Partitura cuyas notas forman un rostro"></canvas><canvas id="veil"></canvas><div id="seam"></div><div id="cursor"></div><div id="busy"><i></i></div></div></div>
+  <div class="deck">
+    <button id="play">Escuchar</button>
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posición en la obra">
+    <output id="time">0:00</output>
+    <label class="vol">Volumen<input type="range" id="vol" min="0" max="100"></label>
+    <p id="msg" role="status">Preparando la partitura…</p>
+  </div>
 </section>
 <style>
-aside{display:grid;gap:26px}
-aside section{display:grid;gap:10px}
-aside h2{font-size:24px;margin-bottom:2px}
-label.f{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;font-weight:500}
-label.f>:is(input,select){grid-column:1/-1}label.f output{color:var(--soft);font-variant-numeric:tabular-nums}
-label.k{display:flex;gap:10px;align-items:center;min-height:44px}label.k input{width:20px;height:20px;accent-color:#fff}
-#crop{width:100%;display:block;border-radius:4px;cursor:grab;touch-action:none;background:#fff}
-#bg{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}#bg legend{font-weight:500;padding:0 0 6px}
-#bg label{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--deep);cursor:pointer;font-weight:500}
-#bg input{position:absolute;opacity:0;width:1px;height:1px}#bg label:has(:checked){background:#fff;color:#6d1022;font-weight:600}#bg label:focus-within{outline:3px solid #fff;outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 auto}
-#facts{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}#facts div{display:flex;flex-direction:column-reverse}
-#facts dd{margin:0;font:700 26px/1.1 "Old Standard TT",serif}#facts dt{color:var(--soft);font-size:14px}
-.note{margin:0;color:var(--soft);font-size:14px}
+#panel{background:var(--panel);display:flex;flex-direction:column}
+.label{padding:22px 24px 18px}.label h2{font-size:32px;font-style:italic;font-weight:400;overflow-wrap:anywhere}.label p{margin:6px 0 0}.label #work-data{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+[role=tablist]{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--panel);z-index:2}
+[role=tab]{border:0;border-bottom:2px solid transparent;background:none;padding:8px 0;color:var(--soft);border-radius:0}[role=tab][aria-selected=true]{color:var(--ink);font-weight:600;border-image:linear-gradient(90deg,var(--n3),var(--n2),var(--n1)) 1;border-bottom-width:3px}
+[role=tabpanel]{padding:22px 24px 32px;display:grid;gap:18px;align-content:start}
+label.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-weight:500;font-size:15px}label.f>:is(input,select){grid-column:1/-1}label.f output{color:var(--soft);font-weight:400;font-variant-numeric:tabular-nums}
+label.k{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}label.k input{width:18px;height:18px;accent-color:var(--ink)}
+.note{margin:0;color:var(--soft);font-size:14px}label.f+.note{margin-top:-10px}#mus .note{margin-top:4px}
+#crop{width:100%;max-width:340px;justify-self:center;display:block;cursor:grab;touch-action:none;background:#fff;outline:1px solid var(--rule)}
+#panel .go{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:600}
+#bg{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr}#bg legend{font-weight:500;font-size:15px;padding:0 0 6px}
+#bg label{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--rule);cursor:pointer;font-weight:500;font-size:15px}#bg label+label{border-left:0}
+#bg input{position:absolute;opacity:0;width:1px;height:1px}#bg label:has(:checked){background:var(--ink);color:var(--panel);border-color:var(--ink)}#bg label:focus-within{outline:2px solid var(--red);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+details summary{cursor:pointer;font-size:14px;color:var(--soft);min-height:44px;display:flex;align-items:center;gap:8px}summary::before{content:"+";font-size:18px;width:12px}details[open] summary::before{content:"−"}
+#res{display:grid;gap:14px}#res fieldset{border:0;margin:0;padding:0}#res legend{font-weight:500;font-size:14px;padding:0;color:var(--soft)}
+#heard{display:grid}#panel #heard button{display:flex;justify-content:space-between;gap:12px;text-align:start;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:8px 0;background:none}#heard small{color:var(--soft);font-size:13px;font-weight:400;text-align:end}#heard-box h3{font-size:15px;font-weight:600;margin:0 0 2px}
+hr{border:0;border-top:1px solid var(--rule);margin:4px 0;width:100%}
+#facts{margin:0;display:grid}#facts div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px solid var(--rule);padding:8px 0}#facts dt{color:var(--soft);font-size:14px}#facts dd{margin:0;order:2;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
-<aside>
-  <section><h2>La foto</h2>
+<aside id="panel" aria-label="Panel de trabajo">
+  <div class="label"><h2 id="work">Retrato</h2><p id="work-sub"></p><p id="work-data"></p></div>
+  <div role="tablist" aria-label="Secciones"><button role="tab" id="t-foto" aria-controls="p-foto" aria-selected="true">Foto</button><button role="tab" id="t-musica" aria-controls="p-musica" aria-selected="false" tabindex="-1">Música</button><button role="tab" id="t-dibujo" aria-controls="p-dibujo" aria-selected="false" tabindex="-1">Dibujo</button><button role="tab" id="t-obra" aria-controls="p-obra" aria-selected="false" tabindex="-1">Obra</button></div>
+  <div role="tabpanel" id="p-foto" aria-labelledby="t-foto">
+    <label class="file go">Subir una foto<input class="vis" type="file" id="photo-input" accept="image/*"></label>
+    <p class="note">Se procesa en tu navegador y no se envía a ningún lado.</p>
     <canvas id="crop" width="340" height="480" role="img" aria-label="Encuadre de la foto. Arrastrá para mover."></canvas>
     <label class="f">Zoom <output id="zoom-o"></output><input type="range" id="zoom" min="0" max="100" value="0"></label>
+    <button id="auto">Centrar el rostro</button>
     <fieldset id="bg"><legend>Fondo</legend><label><input type="radio" name="bg" id="bg-con" value="con" checked>Tal cual</label><label><input type="radio" name="bg" id="bg-sin" value="sin">Sin fondo</label></fieldset>
-    <div class="row"><button id="auto">Centrar el rostro</button></div>
-    <p class="note" id="sample-note">Muestra: una escultura griega. También podés probar con la otra.</p>
+    <hr><p class="note" id="sample-note"></p>
     <div class="row"><button data-s="igea">Escultura griega</button><button data-s="nefertiti">Nefertiti</button></div>
-  </section>
-  <section><h2>El parecido</h2>
+  </div>
+  <div role="tabpanel" id="p-musica" aria-labelledby="t-musica" hidden>
+    <label class="f">Instrumento<select id="inst"></select></label><p class="note" id="inst-note"></p>
+    <label class="f">Género<select id="genre"></select></label><p class="note" id="genre-note"></p>
+    <label class="f" id="mood">Carácter<select id="style"></select></label>
+    <label class="f">Tempo (negra) <output id="tempo-o"></output><input type="range" id="tempo" min="40" max="132"></label>
+    <label class="f">Tonalidad<select id="fifths"><option value="0">Do mayor / La menor</option><option value="1">Sol mayor / Mi menor</option><option value="2">Re mayor / Si menor</option><option value="3">La mayor / Fa♯ menor</option><option value="4">Mi mayor / Do♯ menor</option><option value="-1">Fa mayor / Re menor</option><option value="-2">Si♭ mayor / Sol menor</option><option value="-3">Mi♭ mayor / Do menor</option><option value="-4">La♭ mayor / Fa menor</option><option value="-5">Re♭ mayor / Si♭ menor</option></select></label>
+    <div id="mus"><label class="f">Musicalidad <output id="music-o"></output><input type="range" id="music" min="0" max="100"></label><p class="note">Más: armonía y ritmo más claros. Menos: el rostro sale más nítido.</p></div>
+    <div id="color-box"><label class="f">Recursos armónicos y rítmicos<select id="color"><option value="no">Ninguno</option><option value="sutil">Sutil</option><option value="marcado">Marcado</option><option value="experimental">Experimental</option><option value="propio">A mi medida</option></select></label>
+    <details id="res-box"><summary>Elegir uno por uno</summary><div id="res"></div></details></div>
+    <label class="f">Cómo se lee<select id="mode"><option value="solo">De sistema en sistema, como una obra normal</option><option value="ens">La página entera a la vez, en grupo</option></select></label>
+    <label class="f">Alcance de cada mano<select id="hand"><option value="5,8">Hasta 5 notas, una novena</option><option value="4,7">Hasta 4 notas, una octava</option><option value="3,7">Hasta 3 notas, una octava</option></select></label>
+  </div>
+  <div role="tabpanel" id="p-dibujo" aria-labelledby="t-dibujo" hidden>
     <label class="f">Detalle<select id="staves"><option value="24">24 pentagramas (A4)</option><option value="32">32 pentagramas (A4 o A3)</option><option value="40">40 pentagramas (A3)</option><option value="48">48 pentagramas (A2)</option></select></label>
     <label class="f">Cantidad de tinta <output id="ink-o"></output><input type="range" id="ink" min="0" max="100"></label>
     <label class="f">Contraste <output id="contrast-o"></output><input type="range" id="contrast" min="0" max="100"></label>
     <label class="f">Rasgos (ojos, nariz, boca) <output id="detail-o"></output><input type="range" id="detail" min="0" max="100"></label>
     <label class="f">Desvanecer los bordes <output id="isolate-o"></output><input type="range" id="isolate" min="0" max="100"></label>
-    <label class="k"><input type="checkbox" id="cutaway">Borrar los pentagramas vacíos</label>
-    <label class="k"><input type="checkbox" id="invert">Invertir claros y oscuros</label>
-  </section>
-  <section><h2>La música</h2>
-    <label class="f">Instrumento<select id="inst"></select></label>
-    <p class="note" id="inst-note"></p>
-    <label class="f">Carácter<select id="style"><option value="nostalgico">Nostálgico</option><option value="luminoso">Luminoso</option><option value="sereno">Sereno</option><option value="misterioso">Misterioso</option><option value="libre">Solo imagen, sin armonía</option></select></label>
-    <label class="f">Musicalidad <output id="music-o"></output><input type="range" id="music" min="0" max="100"></label>
-    <p class="note">Más musicalidad: armonía y melodía más claras. Menos: el rostro sale más nítido.</p>
-    <label class="f">Cómo se lee<select id="mode"><option value="solo">De sistema en sistema, como una obra normal</option><option value="ens">La página entera a la vez, en grupo</option></select></label>
-    <label class="f">Alcance de cada mano<select id="hand"><option value="5,8">Hasta 5 notas, una novena</option><option value="4,7">Hasta 4 notas, una octava</option><option value="3,7">Hasta 3 notas, una octava</option></select></label>
-    <label class="f">Tonalidad<select id="fifths"><option value="0">Do mayor / La menor</option><option value="1">Sol mayor / Mi menor</option><option value="2">Re mayor / Si menor</option><option value="3">La mayor / Fa♯ menor</option><option value="4">Mi mayor / Do♯ menor</option><option value="-1">Fa mayor / Re menor</option><option value="-2">Si♭ mayor / Sol menor</option><option value="-3">Mi♭ mayor / Do menor</option><option value="-4">La♭ mayor / Fa menor</option><option value="-5">Re♭ mayor / Si♭ menor</option></select></label>
-    <label class="f">Tempo (negra) <output id="tempo-o"></output><input type="range" id="tempo" min="40" max="120"></label>
+    <div><label class="k"><input type="checkbox" id="cutaway">Borrar los pentagramas vacíos</label><label class="k"><input type="checkbox" id="invert">Invertir claros y oscuros</label></div>
+  </div>
+  <div role="tabpanel" id="p-obra" aria-labelledby="t-obra" hidden>
     <label class="f">Título<input type="text" id="title" maxlength="60"></label>
     <label class="f">Firma<input type="text" id="author" maxlength="60" placeholder="Opcional"></label>
-  </section>
-  <section><h2>¿Se puede tocar?</h2><dl id="facts"></dl><p class="note" id="verdict"></p></section>
-  <section id="dl"><h2>Descargar</h2>
-    <div class="row"><button data-x="a3">PDF A3</button><button data-x="a4">PDF A4</button><button data-x="png">Imagen PNG</button><button data-x="zip">MusicXML y MIDI</button></div>
-    <p class="note">El zip trae la partitura editable (MusicXML), que se abre en MuseScore, Sibelius o Dorico, y el MIDI. Esos programas vuelven a espaciar las notas: la música es la misma, pero el rostro se conserva solo en el PDF y la imagen.</p>
-    <p class="note">Sonidos: Salamander Grand Piano, de Alexander Holm, y FluidR3 GM, de Frank Wen, ambos con licencia Creative Commons Atribución 3.0 y recortados para esta app. Recorte del fondo: MediaPipe Selfie Segmentation, de Google, con licencia Apache 2.0.</p>
-  </section>
+    <div class="row"><button data-x="a3" class="go">PDF A3</button><button data-x="a4">PDF A4</button><button data-x="png">Imagen PNG</button><button data-x="zip">MusicXML y MIDI</button></div>
+    <p class="note">MusicXML se edita en MuseScore, Sibelius o Dorico. Esos programas vuelven a espaciar las notas: la música es la misma, pero el rostro se conserva solo en el PDF y la imagen.</p>
+    <div id="heard-box" hidden><h3>Dónde se escuchan los recursos</h3><p class="note">Tocá uno para oírlo desde el compás anterior.</p><div id="heard"></div></div>
+    <dl id="facts"></dl><p class="note" id="verdict"></p>
+    <hr><p class="note">Sonidos: Salamander Grand Piano, de Alexander Holm (CC BY 3.0); jRhodes3d, de Jeff Learman (CC BY); chelo solista de tonejs-instruments (CC BY 3.0); coro FluidR3 GM, de Frank Wen (CC BY 3.0); guitarra de FreePats, y orquesta, órgano, arpa, clavecín y marimba de Versilian Studios (dominio público). Recorte del fondo: MediaPipe, de Google (Apache 2.0).</p>
+  </div>
 </aside>
-</main>
+</div>
 <style>
-#ask{border:0;border-radius:6px;padding:24px;background:#fff;color:#3a0a14;width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:auto}
-#ask::backdrop{background:#3d060fcc}#ask h2{font-size:30px}#ask p{margin:8px 0 16px}
+#ask{border:0;border-radius:2px;padding:28px;background:var(--panel);color:var(--ink);width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:auto}
+#ask::backdrop{background:#000b}#ask h2{font-size:30px}#ask p{margin:8px 0 18px;color:var(--soft)}
 #ask div{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-#ask button{display:grid;gap:10px;padding:10px;background:#fff;color:#6d1022;border:2px solid #d9aeb3;font-weight:600;align-content:start}
-#ask button:hover,#ask button:focus-visible{border-color:#8e1b2e;outline-color:#8e1b2e}
-#ask canvas{width:100%;display:block;border-radius:3px;background:#fff;border:1px solid #ecd5d7}
+#ask button{display:grid;gap:12px;padding:10px;font-weight:600;align-content:start}
+#ask canvas{width:100%;display:block;background:#fff;outline:1px solid var(--rule)}
 </style>
 <dialog id="ask" aria-labelledby="ask-t"><h2 id="ask-t">¿Qué hacemos con el fondo?</h2><p>Sin fondo, el rostro suele leerse más claro en la partitura. Podés cambiarlo después.</p>
   <div><button id="ask-con"><canvas id="p-con"></canvas>Dejar la foto tal cual</button><button id="ask-sin"><canvas id="p-sin"></canvas>Quitar el fondo</button></div></dialog>
-<script src="pico.js"></script><script src="data.js"></script><script src="engine.js"></script><script src="recorte.js"></script><script src="export.js"></script>
-<script>
-{
-const $ = id => document.getElementById(id), nf = new Intl.NumberFormat('es-AR');
-// max: notas por mano · narrow: extensión central · pedal: resuena hasta cambiar de compás · loop: sonido sostenido
-const INST = {
-  piano: {n: 'Piano de cola', max: 5, pedal: 1, prog: 0, rel: .16, solo: 'para piano solo', ens: k => `para ${k} pianos`, note: 'Recorre casi todo el teclado, de agudo a grave.'},
-  arpa: {n: 'Arpa', max: 4, pedal: 1, prog: 46, rel: .5, solo: 'para arpa sola', ens: k => `para ${k} arpas`, note: 'Hasta 4 notas por mano, porque el meñique no se usa. Sin cambios de pedales: toda la obra usa una sola armadura.'},
-  clavecin: {n: 'Clavecín', max: 5, narrow: 1, flat: 1, prog: 6, rel: .07, solo: 'para clavecín solo', ens: k => `para ${k} clavecines`, note: 'No lleva matices: el clavecín suena siempre con la misma fuerza.'},
-  organo: {n: 'Órgano de tubos', max: 5, narrow: 1, loop: 1, prog: 19, rel: .12, wet: .55, solo: 'para órgano', ens: k => `para ${k} órganos`, note: 'Las notas se sostienen enteras. Los matices se hacen con los registros.'},
-  rhodes: {n: 'Piano eléctrico', max: 5, narrow: 1, pedal: 1, prog: 4, rel: .2, solo: 'para piano eléctrico', ens: k => `para ${k} pianos eléctricos`, note: 'Sonido redondo y suave, en la zona central del teclado.'},
-  marimba: {n: 'Marimba (dos intérpretes)', p: 'Marimba', max: 4, narrow: 1, prog: 12, rel: .5, solo: 'para dos marimbistas', ens: k => `para ${k * 2} marimbistas`, note: 'Cada pentagrama es para un intérprete con cuatro baquetas. La nota más grave pide una marimba de cinco octavas.'},
-  cuerdas: {n: 'Orquesta de cuerdas', p: 'Cuerdas', max: 5, narrow: 1, loop: 1, prog: 48, rel: .22, wet: .45, solo: 'para orquesta de cuerdas', ens: () => 'para gran orquesta de cuerdas', note: 'Cada nota del acorde la toca un grupo distinto. Violines y violas arriba, violas y chelos abajo.'},
-  guitarras: {n: 'Dos guitarras', kind: 'guitars', max: 4, narrow: 1, bank: ['guitarra', 'guitarra'], parts: ['Guitarra 1', 'Guitarra 2'], prog: 24, progs: [24, 24], pedal: 1, rel: .3, solo: 'para dos guitarras', ens: k => `para ${k * 2} guitarras`, note: 'Un pentagrama por guitarra, hasta 4 notas a la vez. Cada acorde tiene una digitación posible en la afinación normal.'},
-  violines: {n: 'Dos violines', kind: 'violins', max: 2, span: 7, narrow: 1, loop: 1, bank: ['violin', 'violin'], parts: ['Violín 1', 'Violín 2'], prog: 40, progs: [40, 40], rel: .12, wet: .45, solo: 'para dos violines', ens: k => `para ${k * 2} violines`, note: 'Dobles cuerdas como máximo, siempre en cuerdas vecinas. Las zonas oscuras se tocan en trémolo, que suma tinta al rostro.'},
-  cuarteto: {n: 'Cuarteto de cuerdas', kind: 'quartet', max: 2, span: 7, narrow: 1, loop: 1, bank: ['violin', 'violin', 'viola', 'chelo'], parts: ['Violín 1', 'Violín 2', 'Viola', 'Violonchelo'], prog: 40, progs: [40, 40, 41, 42], rel: .14, wet: .45, solo: 'para cuarteto de cuerdas', ens: k => `para ${k} cuartetos de cuerdas`, note: 'Dos violines, viola y violonchelo, cada uno con su clave. Dobles cuerdas como máximo y trémolo en las zonas oscuras.'},
-  sinfonica: {n: 'Orquesta sinfónica', kind: 'symphony', max: 5, narrow: 1, loop: 1, prog: 48, rel: .16, wet: .5, bank: ['flauta', 'clarinete', 'trompa', 'trompeta', 'trombon', 'cuerdas', 'cuerdas', 'cuerdas'], level: [.9, .85, .8, .5, .65, 1.25, 1.2, 1.25], low: 'contrabajo',
-    parts: ['Flautas y oboes', 'Clarinetes', 'Trompas', 'Trompetas', 'Trombones y tuba', 'Violines', 'Violas', 'Violonchelos y contrabajos'], abbr: ['Fl. Ob.', 'Cl.', 'Tpa.', 'Tpt.', 'Tbn.', 'Vln.', 'Vla.', 'Vc. Cb.'], progs: [73, 71, 60, 56, 57, 48, 48, 48],
-    solo: 'para orquesta sinfónica', ens: k => `para ${k} orquestas sinfónicas`, note: 'Ocho secciones por sistema: maderas, metales y cuerdas. Vientos hasta 4 notas por sección y cuerdas hasta 5, repartidas entre los músicos. Está escrita en do, sin transportar.'},
-  coro: {n: 'Coro', max: 4, narrow: 1, loop: 1, prog: 52, rel: .25, wet: .55, solo: 'para coro mixto, sin texto', ens: k => `para ${k} coros mixtos, sin texto`, note: 'Cada nota del acorde la canta un grupo: mujeres arriba, hombres abajo. Se canta con «ah».'}};
-const DEF = {inst: 'piano', staves: 40, ink: 58, contrast: 70, detail: 70, isolate: 30, cutaway: false, invert: false, mode: 'solo', style: 'nostalgico', music: 40, hand: '5,8', fifths: -5, tempo: 66, title: 'Retrato', author: ''};
-let saved = {}; try { saved = JSON.parse(localStorage.getItem('rostro-en-clave') || '{}'); } catch {}
-const set = {...DEF, ...saved};
-$('inst').replaceChildren(...Object.entries(INST).map(([k, v]) => new Option(v.n, k))); if (!INST[set.inst]) set.inst = 'piano';
-for (const k in DEF) { const e = $(k); if (e.type === 'checkbox') e.checked = !!set[k]; else e.value = set[k]; }
-const read = () => { for (const k in DEF) { const e = $(k); set[k] = e.type === 'checkbox' ? e.checked : typeof DEF[k] === 'number' ? +e.value : e.value; }
-  for (const k of ['ink', 'contrast', 'detail', 'isolate', 'tempo', 'music']) $(k + '-o').textContent = set[k]; $('inst-note').textContent = INST[set.inst].note; $('zoom-o').textContent = Math.round(crop.z * 100) + ' %';
-  try { localStorage.setItem('rostro-en-clave', JSON.stringify(set)); } catch {} };
-const say = t => $('msg').textContent = t;
-
-// ---------- foto y encuadre ----------
-let bg = 'con', cut = null, face = null, img = null, crop = {x: .5, y: .5, z: 1}, score = null, ops = null, job = 0, warn = '';
-const lay = () => ({staves: set.staves, fifths: set.fifths, narrow: INST[set.inst].narrow, kind: INST[set.inst].kind});
-const photo = () => bg === 'sin' && cut ? cut.img : img;
-const drawPhoto = (ctx, w, h, src = photo(), back = '#fff') => { const s = Math.max(w / img.width, h / img.height) * crop.z;
-  ctx.fillStyle = back; ctx.fillRect(0, 0, w, h); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, w / 2 - crop.x * img.width * s, h / 2 - crop.y * img.height * s, img.width * s, img.height * s); };
-function clampCrop() { crop.z = Math.min(8, Math.max(1, crop.z)); const c = $('crop'), s = Math.max(c.width / img.width, c.height / img.height) * crop.z, hx = c.width / 2 / s / img.width, hy = c.height / 2 / s / img.height;
-  crop.x = Math.min(1 - hx, Math.max(hx, crop.x)); crop.y = Math.min(1 - hy, Math.max(hy, crop.y)); $('zoom').value = Math.log(crop.z) / Math.log(8) * 100; }
-function preview() { if (!img) return; const c = $('crop'), L = Engine.layout(lay()); c.width = 680; c.height = Math.round(680 * L.H / L.W); clampCrop(); drawPhoto(c.getContext('2d'), c.width, c.height); read(); }
-
-let cascade;
-function findFace() {
-  cascade ??= pico.unpack_cascade(Int8Array.from(atob(CASCADE), c => c.charCodeAt(0)));
-  const k = Math.min(1, 480 / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h).data, px = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) px[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
-  let r = pico.run_cascade({pixels: px, nrows: h, ncols: w, ldim: w}, cascade, {shiftfactor: .08, minsize: Math.min(w, h) * .12, maxsize: Math.max(w, h), scalefactor: 1.08});
-  r = pico.cluster_detections(r, .2).filter(q => q[3] > 6).sort((a, b) => b[3] * b[2] - a[3] * a[2]);
-  return r[0] && {y: r[0][0] / h, x: r[0][1] / w, s: r[0][2] / w};
-}
-function autoCrop() { preview(); let f = null; try { f = findFace(); } catch (e) { console.warn(e); } face = f;
-  warn = f ? '' : 'No encontré el rostro automáticamente: arrastrá la foto y usá el zoom para encuadrarlo. ';
-  if (f) { const c = $('crop'), base = Math.max(c.width / img.width, c.height / img.height); crop.z = c.width / (f.s * 1.36 * img.width) / base; crop.x = f.x; crop.y = f.y - f.s * img.width / img.height * .04; }
-  else crop = {x: .5, y: .5, z: 1};
-  preview(); }
-async function load(src, name) { stop();
-  try { const i = new Image(); i.src = src; await i.decode();
-    const k = Math.min(1, 2000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = i.naturalWidth * k; c.height = i.naturalHeight * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); img = c;
-  } catch { return say('No pude abrir esa imagen. Probá con un archivo JPG o PNG.'); }
-  cut = null; setBg('con'); const me = img;
-  $('sample-note').textContent = name ? 'Muestra: ' + name + '.' : 'O probá con una de las esculturas de muestra.';
-  autoCrop();
-  if (!name) { say('Separando a la persona del fondo…'); try { await getCut(); } catch (e) { console.warn(e); } if (img !== me) return;
-    if (cut) await ask(); if (img !== me) return; }
-  make(); }
-// ---------- fondo ----------
-let cutter = null, model = null;
-function setBg(v) { bg = v; $('bg-' + v).checked = true; }
-async function masks(inputs) { // en un Worker si se puede
-  model ??= await (await fetch('recorte-modelo.json')).json();
-  return new Promise(res => { const local = () => setTimeout(() => res(inputs.map(i => Recorte.run(model, i))), 30), id = Math.random();
-    try { if (!cutter) { cutter = new Worker('recorte.js'); cutter.fresh = true; } } catch { return local(); }
-    cutter.onmessage = e => { if (e.data.id === id) res(e.data.masks); }; cutter.onerror = e => { e.preventDefault(); cutter = null; local(); };
-    cutter.postMessage({id, m: cutter.fresh ? model : null, inputs}); cutter.fresh = false; }); }
-async function getCut() { if (cut || !img) return; const src = img, N = Recorte.N, k = Math.min(1, 1100 / Math.max(src.width, src.height)), w = Math.round(src.width * k), h = Math.round(src.height * k);
-  const canvas = (a, b) => { const c = document.createElement('canvas'); c.width = a; c.height = b; return [c, c.getContext('2d', {willReadFrequently: true})]; };
-  // dos miradas: la foto entera y un cuadrado alrededor del rostro, que da un borde más fino
-  const views = [[0, 0, src.width, src.height]]; if (face) { const d = Math.min(face.s * src.width * 3.2, Math.max(src.width, src.height)); views.push([face.x * src.width - d / 2, face.y * src.height - d * .42, d, d]); }
-  const inputs = views.map(([x, y, a, b]) => { const [, g] = canvas(N, N); g.fillStyle = '#888'; g.fillRect(0, 0, N, N); g.imageSmoothingQuality = 'high'; g.drawImage(src, -x * N / a, -y * N / b, src.width * N / a, src.height * N / b); const d = g.getImageData(0, 0, N, N).data, f = new Float32Array(N * N * 3); for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) f[i * 3 + c] = d[i * 4 + c] / 255; return f; });
-  const out = await masks(inputs); if (img !== src) return;
-  const at = (m, u, v) => { u = Math.min(N - 1.001, Math.max(0, u * N - .5)); v = Math.min(N - 1.001, Math.max(0, v * N - .5)); const x = u | 0, y = v | 0, a = u - x, b = v - y, i = y * N + x; return (m[i] * (1 - a) + m[i + 1] * a) * (1 - b) + (m[i + N] * (1 - a) + m[i + N + 1] * a) * b; };
-  let p = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let q = at(out[0], (x + .5) / w, (y + .5) / h);
-    if (views[1]) { const [X, Y, d] = views[1], u = ((x + .5) / k - X) / d, v = ((y + .5) / k - Y) / d, e = Math.min(u, 1 - u, v, 1 - v); if (e > 0) { const f = Math.min(1, e * 12); q = q * (1 - f) + at(out[1], u, v) * f; } } p[y * w + x] = q; }
-  const [ph, g] = canvas(w, h); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h); const im = g.getImageData(0, 0, w, h), gray = new Float32Array(w * h); for (let i = 0; i < w * h; i++) gray[i] = (im.data[i * 4] * .3 + im.data[i * 4 + 1] * .59 + im.data[i * 4 + 2] * .11) / 255;
-  p = Recorte.keep(Recorte.refine(gray, p, w, h), w, h, face); let sum = 0; for (const v of p) sum += v; if (sum < w * h * .02) return;
-  const [ac, ag] = canvas(w, h), ai = ag.createImageData(w, h); for (let i = 0; i < w * h; i++) { ai.data[i * 4 + 3] = Math.round(p[i] * 255); } ag.putImageData(ai, 0, 0);   // negro con transparencia
-  const [cc, cg] = canvas(src.width, src.height); cg.imageSmoothingQuality = 'high'; cg.drawImage(ac, 0, 0, src.width, src.height); cg.globalCompositeOperation = 'source-in'; cg.drawImage(src, 0, 0); cg.globalCompositeOperation = 'destination-over'; cg.fillStyle = '#fff'; cg.fillRect(0, 0, src.width, src.height);
-  cut = {img: cc, alpha: ac}; }
-function ask() { return new Promise(res => { const L = Engine.layout(lay()); for (const [id, s] of [['p-con', img], ['p-sin', cut.img]]) { const c = $(id); c.width = 480; c.height = Math.round(480 * L.H / L.W); drawPhoto(c.getContext('2d'), c.width, c.height, s); }
-  const d = $('ask'), end = v => { setBg(v); d.onclose = null; if (d.open) d.close(); preview(); res(); };
-  $('ask-con').onclick = () => end('con'); $('ask-sin').onclick = () => end('sin'); d.onclose = () => end('con'); if (d.open) d.close(); d.showModal(); }); }
-$('bg').addEventListener('change', async e => { const v = e.target.value; if (v === 'sin' && !cut) { say('Separando a la persona del fondo…'); const me = img; try { await getCut(); } catch (x) { console.warn(x); } if (img !== me) return;
-    if (!cut) { setBg('con'); return say('No pude separar a la persona del fondo en esta foto. Probá con otra o usá «Desvanecer los bordes».'); } }
-  setBg(v); preview(); make(); });
-const takeFile = f => { if (!f) return; const u = URL.createObjectURL(f); load(u).finally(() => URL.revokeObjectURL(u)); };
-$('photo-input').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
-addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); });
-addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) takeFile(f); });
-const NAMES = {igea: 'una escultura griega antigua', nefertiti: 'el busto de Nefertiti'};
-document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => load(SAMPLES[b.dataset.s], NAMES[b.dataset.s]));
-$('auto').onclick = () => { autoCrop(); make(); };
-$('crop').onpointerdown = e => { const c = $('crop'); c.setPointerCapture(e.pointerId); let px = e.clientX, py = e.clientY;
-  c.onpointermove = m => { const r = c.getBoundingClientRect(), s = Math.max(r.width / img.width, r.height / img.height) * crop.z; crop.x -= (m.clientX - px) / s / img.width; crop.y -= (m.clientY - py) / s / img.height; px = m.clientX; py = m.clientY; preview(); };
-  c.onpointerup = c.onpointercancel = () => { c.onpointermove = c.onpointerup = c.onpointercancel = null; later(); }; };
-$('zoom').oninput = e => { crop.z = Math.pow(8, e.target.value / 100); preview(); later(); };
-
-// ---------- generar ----------
-let timer; const later = () => { clearTimeout(timer); timer = setTimeout(make, 450); };
-let worker = null;
-function run(msg) { // el trabajo pesado va en un Worker; si no se puede, en la página
-  return new Promise(async res => {
-    const local = () => setTimeout(() => { const L = Engine.layout(msg.layout); res(Engine.compose(L, Engine.prepare(msg.gray, msg.w, msg.h, msg.image), msg.opt)); }, 30);
-    if (worker) worker.terminate(); worker = null;
-    try { worker = new Worker('engine.js'); } catch { return local(); }
-    worker.onmessage = e => { if (e.data.sc) { const s = e.data.sc; s.L = {...Engine.layout(msg.layout), ...s.L}; res(s); } else $('busy').firstChild.style.width = 10 + e.data.p * 90 + '%'; };
-    worker.onerror = e => { e.preventDefault(); worker = null; local(); };
-    worker.postMessage(msg);
-  });
-}
-async function make() { if (!img) return; clearTimeout(timer); stop(); read(); const id = ++job;
-  const L = Engine.layout(lay()), w = Math.round(L.W * Engine.R), h = Math.round(L.H * Engine.R), c = document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d', {willReadFrequently: true}); drawPhoto(x, w, h); const d = x.getImageData(0, 0, w, h).data, gray = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) gray[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255;
-  let alpha = null; if (bg === 'sin' && cut) { x.clearRect(0, 0, w, h); drawPhoto(x, w, h, cut.alpha, 'transparent'); const q = x.getImageData(0, 0, w, h).data; alpha = new Float32Array(w * h); for (let i = 0; i < w * h; i++) alpha[i] = q[i * 4 + 3] / 255; }
-  $('busy').style.display = 'block'; $('busy').firstChild.style.width = '6%'; say('Escribiendo las notas…');
-  const [hn, hs] = set.hand.split(',').map(Number), span = Math.min(hs, INST[set.inst].span || 99), maxN = Math.min(hn, INST[set.inst].max);
-  const sc = await run({id, w, h, gray, layout: lay(), opt: {maxN, span, fifths: set.fifths, cutaway: set.cutaway, style: set.style, music: set.music / 100, ensemble: set.mode === 'ens'},
-    image: {isolate: set.isolate / 100, local: set.detail / 100, detail: set.detail / 100, contrast: set.contrast / 100, bright: 1 - set.ink / 100, invert: set.invert, alpha}});
-  if (id !== job) return; $('busy').style.display = 'none'; score = sc; retitle(); facts(); }
-const meta = () => ({title: set.title || 'Retrato', author: set.author, tempo: set.tempo, ensemble: set.mode === 'ens',
-  subtitle: (set.style === 'libre' ? '' : 'Chacona ') + (set.mode === 'ens' ? INST[set.inst].ens(Engine.layout(lay()).nsys) : INST[set.inst].solo), part: INST[set.inst].p || INST[set.inst].n, program: INST[set.inst].prog, parts: INST[set.inst].parts, abbr: INST[set.inst].abbr, programs: INST[set.inst].progs, pedal: ['piano', 'rhodes'].includes(set.inst), flat: !!INST[set.inst].flat,
-  footer: set.mode === 'ens' ? 'Todos leen la página a la vez, de izquierda a derecha.' : 'Se lee como cualquier partitura: de izquierda a derecha y de arriba hacia abajo.'});
-function retitle() { if (!score) return; read(); ops = Engine.draw(score, meta()); paint(); }
-
-// ---------- pantalla ----------
-let zoom = 0; // 0 = entera
-function paint() { if (!score) return; const L = score.L, v = $('view'), fitW = Math.min(v.clientWidth - 28, Math.max(420, (innerHeight - 100) / Math.SQRT2)), w = zoom ? zoom * L.pageW : fitW, h = w * L.pageH / L.pageW;
-  $('sheet').style.width = w + 'px'; $('sheet').style.height = h + 'px';
-  let k = w / L.pageW * Math.max(1.5, devicePixelRatio || 1); k = Math.min(k, Math.sqrt(15.5e6 / (L.pageW * L.pageH)));
-  const c = $('score'); c.width = L.pageW * k; c.height = L.pageH * k; Out.canvas(c.getContext('2d'), ops, k, L); }
-const scale = f => { const v = $('view'), L = score?.L; if (!L) return; const old = $('sheet').clientWidth / L.pageW, z = Math.min(22, Math.max(2, old * f)), fx = (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth, fy = (v.scrollTop + v.clientHeight / 2) / v.scrollHeight;
-  zoom = z; paint(); v.scrollLeft = fx * v.scrollWidth - v.clientWidth / 2; v.scrollTop = fy * v.scrollHeight - v.clientHeight / 2; };
-$('in').onclick = () => scale(1.5); $('out').onclick = () => scale(1 / 1.5); $('fit').onclick = () => { zoom = 0; paint(); };
-const ro = new ResizeObserver(() => { if (!zoom) paint(); }); ro.observe($('view')); document.fonts?.ready.then(paint);
-
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const total = () => Engine.clock(score, set.mode === 'ens').at(-1) * 30 / set.tempo;
-function facts() { if (!score) return; const r = Engine.report(score), ok = !r.bad && !r.cross && !r.hard, chamber = INST[set.inst].kind, SP = {8: 'octava', 9: 'novena', 7: 'séptima', 6: 'sexta', 5: 'quinta'}[r.maxSpan] || 'cuarta';
-  const list = [[nf.format(r.notes), 'notas'], [mmss(total()), 'duración'], [r.maxN, 'notas por pentagrama a la vez, como máximo'], [SP, 'mayor apertura de un acorde'], [nf.format(+(set.tempo / 30).toFixed(1)), 'acordes por segundo, como máximo']];
-  if (set.style !== 'libre') list.push([Math.round(r.inside * 100) + ' %', 'de las notas, dentro del acorde']);
-  $('facts').replaceChildren(...list.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = b; v.textContent = a; d.append(t, v); return d; }));
-  $('verdict').textContent = ok ? 'Revisado: todos los compases suman 4/4' + (chamber === 'symphony' ? ', y cada nota está en el registro de su sección y tiene quién la toque' : chamber ? ' y cada acorde se puede digitar en la afinación del instrumento' : ', las manos no se cruzan y cada acorde respeta el instrumento y el alcance elegidos') + (chamber === 'symphony' ? '. Los contrabajos suenan una octava más abajo de lo escrito.' : '. Para que sea más cómoda, bajá el tempo o el alcance.') : 'Hay compases por corregir en esta versión.';
-  $('time').textContent = mmss(total()); say(warn + (warn ? '' : 'Lista. Alejate de la pantalla para ver el rostro, o acercate para leer las notas. Tocá un sistema para escuchar desde ahí.')); }
-
-for (const k of ['staves', 'ink', 'contrast', 'detail', 'isolate', 'cutaway', 'invert', 'hand', 'fifths', 'style', 'music', 'mode', 'inst']) $(k).addEventListener('input', () => { read(); if (k === 'staves' || k === 'fifths') preview(); later(); });
-$('mode').addEventListener('input', stop); $('inst').addEventListener('input', () => { stop(); sounds(set.inst).catch(() => {}); });
-for (const k of ['title', 'author', 'tempo']) $(k).addEventListener('input', () => { stop(); retitle(); facts(); });
-
-// ---------- sonido ----------
-let ac = null, bus, wet, play = null; const banks = {};
-// Banco de grabaciones de un instrumento: una muestra cada tres semitonos.
-const sounds = i => Promise.all([...(INST[i].bank || [i]), ...(INST[i].low ? [INST[i].low] : [])].map(k => sound(k, INST[i].loop)));
-function sound(k, loop) { return banks[k] ??= (async () => { const res = await fetch(`sonido-${k}.json`); if (!res.ok) throw Error(res.status); const j = await res.json(), dc = new OfflineAudioContext(2, 1, 44100), out = {gain: j.gain, notes: {}};
-  await Promise.all(Object.entries(j.notes).map(async ([m, b]) => { const buf = await dc.decodeAudioData(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer), d = buf.getChannelData(0), sr = buf.sampleRate;
-    let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); let i = 0; while (i < d.length && Math.abs(d[i]) < pk * .02) i++;
-    const n = {buf, off: Math.max(0, i / sr - .003)};
-    if (loop) { const A = Math.floor(sr * .9), B = Math.floor(Math.min(d.length - sr * .5, sr * 2.2)), X = Math.floor(sr * .4); // bucle con fundido para sostener la nota
-      for (let c = 0; c < buf.numberOfChannels; c++) { const q = buf.getChannelData(c); for (let z = 0; z < X; z++) { const w = z / X; q[B - X + z] = q[B - X + z] * Math.sqrt(1 - w) + q[A - X + z] * Math.sqrt(w); } }
-      n.loop = [A / sr, B / sr]; }
-    out.notes[m] = n; }));
-  return out; })().catch(e => { delete banks[k]; throw e; }); }
-const nearest = (bank, m) => { for (const d of [0, 1, -1, 2, -2, 3, -3]) if (bank.notes[m + d]) return [bank.notes[m + d], 2 ** (-d / 12)]; };
-let asked = 0;
-function stop() { asked++; $('play').textContent = 'Escuchar'; if (!play) return; clearInterval(play.iv); cancelAnimationFrame(play.raf); const g = play.gain; g.gain.setTargetAtTime(0, ac.currentTime, .04); setTimeout(() => g.disconnect(), 400); play = null; $('play').textContent = 'Escuchar'; $('cursor').style.display = 'none'; if (score) $('time').textContent = mmss(total()); }
-async function start(from = 0) { if (!score) return; stop(); const me0 = asked, I = INST[set.inst]; ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); bus ??= (() => { const c = ac.createDynamicsCompressor(); wet = ac.createGain(); const  rv = ac.createConvolver(), n = Math.floor(ac.sampleRate * 2.4), ir = ac.createBuffer(2, n, ac.sampleRate); // sala
-    for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < n; i++) { lp += ((Math.random() * 2 - 1) - lp) * .35; d[i] = lp * Math.pow(1 - i / n, 3.2); } }
-    rv.buffer = ir; c.connect(ac.destination); c.connect(rv).connect(wet).connect(ac.destination); return c; })();
-  $('play').textContent = 'Cargando…'; let bank; try { bank = await sounds(set.inst); }  catch { if (me0 === asked) { $('play').textContent = 'Escuchar'; say('No se pudo cargar el sonido del instrumento. Volvé a intentarlo.'); } return; }
-  if (me0 !== asked) return; wet.gain.value = I.wet || .28;
-  const ens = set.mode === 'ens', L = score.L, by = new Map(); for (const e of Out.timeline(score, ens)) if (e.t >= from) { if (!by.has(e.t)) by.set(e.t, []); by.get(e.t).push(e); }
-  const ts = [...by.keys()].sort((a, b) => a - b), end = L.cols * (ens ? 1 : L.nsys), q = 30 / set.tempo, clk = Engine.clock(score, ens), dyn = Engine.dynamics(score), pedal = I.pedal && set.style !== 'libre', gain = ac.createGain(), when = t => t0 + (clk[Math.min(end, t)] - clk[from]) * q; gain.gain.value = (I.loop ? 1.15 : 1) * (ens ? .6 : 1); gain.connect(bus);
-  const t0 = ac.currentTime + .15; let i = 0; const me = play = {gain};
-  me.iv = setInterval(() => { while (i < ts.length && when(ts[i]) < ac.currentTime + .5) { const at = Math.max(ac.currentTime, when(ts[i])), m = new Map();
-      for (const e of by.get(ts[i])) { const rows = I.bank ? I.bank.length : 1, row = e.s % rows, notes = e.midi.map((n, k) => [n, k, bank[row]]);
-        if (I.low && row === rows - 1) notes.push([e.midi[e.midi.length - 1] - 12, e.midi.length - 1, bank[rows]]);   // los contrabajos doblan el bajo a la octava
-        notes.forEach(([n, k, bk]) => { const lv = I.level ? I.level[row] : 1, key = n + ' ' + bank.indexOf(bk) + (e.trem ? 't' : ''), o = m.get(key) || {n, bk, lv, trem: e.trem, len: e.len, c: 0, v: 0, off: 0}; o.c++; o.v = Math.max(o.v, I.flat ? .7 : Engine.velocity(score, dyn, e, e.s, k)); o.off = Math.max(o.off, pedal ? Math.ceil((e.t + e.len) / 8) * 8 : e.t + e.len); m.set(key, o); }); }
-      for (const o of m.values()) { const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), v = o.lv * o.bk.gain * o.v * o.v * Math.sqrt(o.c) / (ens || I.level ? Math.sqrt(1 + m.size * .2) : 1), off = when(o.off), n = o.n;
-        [smp, rate] = nearest(o.bk, n); s.buffer = smp.buf; s.playbackRate.value = rate; f.frequency.value = I.flat ? 16000 : 900 + 11000 * o.v * o.v + 880 * 2 ** ((n - 69) / 12);
-        if (smp.loop) { s.loop = true; [s.loopStart, s.loopEnd] = smp.loop; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .05); } else g.gain.setValueAtTime(v, at); g.gain.setTargetAtTime(0, off, I.rel); let last = g;
-        if (o.trem) { last = ac.createGain(); const step = (off - at) / (o.len * 4); for (let z = 0; z < o.len * 4; z++) { last.gain.setValueAtTime(z % 2 ? .82 : 1, at + z * step); last.gain.linearRampToValueAtTime(.3, at + (z + .92) * step); } g.connect(last); }
-        s.connect(f).connect(g); last.connect(gain); s.start(at, smp.off); s.stop(off + I.rel * 6); s.onended = () => last.disconnect(); }
-      i++; } }, 60);
-  $('play').textContent = 'Detener'; const cur = $('cursor'); cur.style.display = 'block'; let lastSys = -1;
-  const tick = () => { if (play !== me) return; const now = clk[from] + Math.max(0, (ac.currentTime - t0) / q); let p = me.p ?? from; while (p < end && clk[p + 1] <= now) p++; me.p = p; if (now > clk[end] + 5) return stop(); const pp = Math.min(end - 1, Math.floor(p)), sys = ens ? 0 : Math.floor(pp / L.cols), k = $('sheet').clientWidth / L.pageW, y = (L.staffY(sys * L.group) - 1.8) * k;
-    cur.style.left = (L.cx[pp % L.cols] - .7) * k + 'px'; cur.style.width = 1.4 * k + 'px'; cur.style.top = y + 'px'; cur.style.height = (ens ? L.H : L.group * Engine.PITCH) * k + 'px'; $('time').textContent = mmss(Math.min(now, clk[end]) * q) + ' / ' + mmss(total());
-    if (sys !== lastSys) { lastSys = sys; const v = $('view'); if (!ens && (y < v.scrollTop || y + 90 > v.scrollTop + v.clientHeight)) v.scrollTop = y - 40; }
-    me.raf = requestAnimationFrame(tick); }; tick(); }
-$('play').onclick = () => play || $('play').textContent === 'Cargando…' ? stop() : start();
-$('score').onclick = e => { if (!score) return; const L = score.L, r = $('score').getBoundingClientRect(), k = r.width / L.pageW, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, sys = Math.min(L.nsys - 1, Math.max(0, Math.floor((y - L.top) / (L.group * Engine.PITCH)))), bar = Math.min(L.bars - 1, Math.max(0, Math.floor((x - L.x0) / L.barW)));
-  start((set.mode === 'ens' ? 0 : sys * L.cols) + bar * 8); };
-
-// ---------- descargas ----------
-let dl = null; window.claude?.use?.('downloads').then(d => dl = d);
-const slug = () => (set.title || 'retrato').normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'retrato';
-document.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { if (!score) return; const x = b.dataset.x, m = meta(); let data, ext, type;
-  if (x === 'a3' || x === 'a4') { data = Out.pdf(ops, score.L, x.toUpperCase()); ext = 'pdf'; type = 'application/pdf'; }
-  else if (x === 'png') { const c = document.createElement('canvas'), L = score.L, k = Math.sqrt(15.5e6 / (L.pageW * L.pageH)); c.width = L.pageW * k; c.height = L.pageH * k; Out.canvas(c.getContext('2d'), ops, k, L); data = await new Promise(r => c.toBlob(r)); ext = 'png'; type = 'image/png'; }
-  else { data = Out.zip({[slug() + '.musicxml']: new TextEncoder().encode(Out.musicxml(score, m)), [slug() + '.mid']: Out.midi(score, m)}); ext = 'zip'; type = 'application/zip'; }
-  const blob = data instanceof Blob ? data : new Blob([data], {type}); name = slug() + '.' + ext;
-  try { if (dl) await dl.save({filename: name, data: blob});
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); }
-    say('Archivo listo: ' + name); } catch (e) { say(e.code === 'declined' ? 'Descarga cancelada.' : e.code === 'host_unavailable' ? 'Esta app no puede guardar archivos: abrí la página en un navegador.' : 'No se pudo guardar el archivo. Volvé a intentarlo.'); } });
-load(SAMPLES.igea, NAMES.igea).then(() => setTimeout(() => sounds(set.inst).catch(() => {}), 1500));
-}
-</script></body></html>
+<script src="pico.js"></script><script src="data.js"></script><script src="engine.js"></script><script src="recorte.js"></script><script src="export.js"></script><script src="app.js"></script>
+</body></html>

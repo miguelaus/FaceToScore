@@ -136,21 +136,80 @@ const Engine = (() => {
     nostalgico: {A: [5, 3, 0, 4, 5, 3, 1, 4], B: [3, 0, 1, 5, 3, 0, 4, 4], end: [1, 4, 5]},
     luminoso:   {A: [0, 4, 5, 2, 3, 0, 3, 4], B: [5, 2, 3, 0, 1, 5, 3, 4], end: [3, 4, 0]},
     sereno:     {A: [0, 3, 0, 3, 5, 3, 1, 4], B: [3, 5, 3, 0, 1, 3, 0, 4], end: [3, 1, 0]},
-    misterioso: {A: [5, 4, 3, 2, 5, 1, 2, 2], B: [1, 5, 3, 2, 1, 5, 6, 2], end: [3, 2, 5]}};
+    misterioso: {A: [5, 4, 3, 2, 5, 1, 2, 2], B: [1, 5, 3, 2, 1, 5, 6, 2], end: [3, 2, 5]},
+    // Más caracteres de la chacona: mismos campos que los géneros
+    melancolico: {word: 'mesto', A: [5, 2, 3, 0, 1, 5, 2, 2], B: [3, 0, 1, 5, 3, 2, 1, 2], end: [1, 2, 5], rub: 1.5},
+    tierno:      {word: 'dolce', A: [0, 5, 3, 0, 1, 4, 2, 5], B: [3, 2, 1, 0, 3, 0, 1, 4], end: [3, 4, 0], rub: 1.3, tone: [0, .3, 0, 1, 0, .5, .15]},
+    onirico:     {word: 'sognando', A: [3, 2, 1, 3, 0, 2, 3, 3], B: [1, 3, 5, 3, 1, 3, 0, 0], end: [3, 1, 0], rub: 1.9, tone: [0, .1, 0, .7, 0, .15, .05]},
+    solemne:     {word: 'maestoso', A: [0, 3, 4, 0, 5, 3, 1, 4], B: [5, 2, 3, 0, 3, 0, 4, 4], end: [3, 4, 0], rub: .6, meter: [[0, .6, .15, .6, 0, .6, .15, .6], [0, .7, .1, .7, 0, .7, .1, .7]], accent: [1.25, .8, 1, .8, 1.15, .8, 1, .8]},
+    heroico:     {word: 'risoluto', A: [0, 4, 5, 3, 0, 3, 4, 4], B: [5, 3, 0, 4, 5, 3, 4, 4], end: [3, 4, 0], rub: .4, dry: 1, art: .8, meter: [[0, .5, .1, 0, 0, .5, .1, 0], [0, .6, 0, .6, 0, .6, 0, .6]], accent: [1.35, .75, .95, 1.1, 1.25, .75, .95, 1.1]},
+    dramatico:   {word: 'agitato', A: [5, 5, 3, 2, 5, 1, 2, 2], B: [3, 3, 1, 1, 6, 6, 2, 2], end: [1, 2, 5], rub: 1.1, accent: [1.4, .7, .8, .95, 1.25, .7, .8, 1]},
+    inquieto:    {word: 'inquieto', A: [5, 6, 2, 5, 3, 6, 2, 2], B: [1, 6, 3, 2, 1, 5, 6, 2], end: [1, 2, 5], rub: .7, dry: 1, art: .7, meter: [[.3, 0, .3, 0, .3, 0, .3, 0], [0, .5, .3, .1, 0, .5, .3, .1]], accent: [.85, 1.15, .85, 1.15, .85, 1.15, .85, 1.2]},
+    jugueton:    {word: 'giocoso', A: [0, 0, 3, 4, 0, 5, 1, 4], B: [3, 3, 0, 0, 1, 4, 0, 4], end: [3, 4, 0], rub: .3, dry: 1, art: .5, meter: [[0, .4, 0, .4, .1, 0, .4, 0], [0, .7, .3, .7, 0, .7, .3, .7]], accent: [1.2, .8, 1.1, .8, .9, 1.15, .8, 1.05]},
+    // Géneros. meter: costo de atacar en cada corchea [agudos, graves]; tone: costo de cada intervalo del acorde;
+    // accent: fuerza de cada corchea; swing: largo de la corchea fuerte; rub: cuánto respira el tempo; art: largo real de las notas
+    barroco: {name: 'Preludio barroco', word: 'non legato', A: [0, 3, 6, 2, 5, 1, 4, 0], B: [5, 1, 4, 0, 3, 6, 4, 5], end: [3, 4, 0], meter: [[0, .1, 0, .1, 0, .1, 0, .1], [0, .6, .1, .6, 0, .6, .1, .6]], rub: .3, art: .8, dry: 1},
+    romantico: {name: 'Nocturno romántico', word: 'cantabile, rubato', A: [0, 2, 5, 3, 1, 4, 0, 4], B: [5, 3, 1, 2, 3, 0, 1, 4], end: [3, 4, 0], meter: [[0, .6, .35, .5, .1, .6, .35, .5], [0, .15, .1, .15, .05, .15, .1, .15]], rub: 2},
+    impresionista: {name: 'Imagen impresionista', word: 'flotante, très doux', A: [3, 0, 3, 0, 1, 5, 3, 3], B: [1, 3, 5, 0, 1, 3, 5, 0], end: [3, 1, 0], tone: [0, .1, 0, .8, 0, .15, .05], meter: [[.1, .2, .2, 0, .2, .2, 0, .2], [0, .7, .6, .7, .3, .7, .6, .7]], rub: 1.6},
+    minimalista: {name: 'Estudio minimalista', word: 'pulso constante', A: [0, 0, 5, 5, 3, 3, 0, 0], B: [5, 5, 3, 3, 0, 0, 4, 4], end: [3, 3, 0], tone: [0, .5, 0, 1, 0, .8, .7], meter: [[0, .05, 0, 0, .05, 0, 0, .05], [0, .6, .6, 0, .6, .6, 0, .6]], accent: [1.2, .9, .9, 1.15, .9, .9, 1.15, .9], rub: 0},
+    tango: {name: 'Tango', word: 'marcato, 3+3+2', A: [5, 5, 1, 1, 2, 2, 5, 5], B: [3, 3, 0, 0, 1, 1, 2, 2], end: [1, 2, 5], meter: [[0, .8, .8, 0, .8, .8, 0, .8], [0, .8, .05, .8, 0, .8, .05, .8]], accent: [1.4, .55, .65, 1.35, .55, .65, 1.3, .55], rub: .25, art: .55, dry: 1},
+    jazz: {name: 'Balada de jazz', word: 'swing', A: [1, 4, 0, 3, 6, 2, 5, 5], B: [1, 4, 0, 0, 6, 2, 5, 5], end: [1, 4, 0], tone: [.05, .1, 0, .9, .1, .2, 0], meter: [[.35, .3, .5, 0, .5, .05, .5, 0], [0, .8, 0, .8, 0, .8, 0, .8]], accent: [.8, 1.1, .75, 1.25, .8, 1.15, .75, 1.25], swing: .3, rub: 0, art: .85, dry: 1},
+    bossa: {name: 'Bossa nova', word: 'suave, balançado', A: [0, 0, 1, 4, 2, 5, 1, 4], B: [3, 3, 2, 5, 1, 4, 0, 0], end: [1, 4, 0], tone: [.05, .1, 0, .9, .1, .2, 0], meter: [[0, .7, .1, .7, .6, 0, .7, .1], [0, .8, .7, .05, 0, .8, .7, .05]], accent: [1.05, .9, 1, .9, .9, 1.15, .9, 1.1], rub: 0, art: .8, dry: 1},
+    flamenco: {name: 'Aire flamenco', word: 'con fuerza', A: [5, 4, 3, 2, 5, 4, 3, 2], B: [3, 3, 4, 4, 3, 3, 2, 2], end: [4, 3, 2], meter: [[0, .1, .4, 0, .1, .4, 0, .1], [0, .8, .8, 0, .8, .8, 0, .8]], accent: [1.35, .65, .65, 1.35, .65, .65, 1.35, .7], rub: .6, art: .75, dry: 1},
+    ambient: {name: 'Paisaje ambient', word: 'lontano, senza misura', A: [3, 3, 0, 0, 5, 5, 3, 3], B: [1, 1, 3, 3, 0, 0, 4, 4], end: [3, 3, 0], tone: [0, .1, 0, .6, 0, .15, .1], meter: [[0, .9, .6, .9, .2, .9, .6, .9], [0, 1, 1, 1, .3, 1, 1, 1]], accent: [1, .8, .8, .8, .9, .8, .8, .8], rub: 1.2}};
   function harmony(sys, nsys, bar, bars, opt) {  // grado de la fundamental de cada compás
     const st = STYLES[opt.style]; if (!st) return null;
     if (bar >= bars - 3) return st.end[bar - bars + 3];
     return (!opt.ensemble && third(sys, nsys) === 0 ? st.B : st.A)[bar % 8];
   }
   const degree = (L, s, p, fifths) => (((CLEF[clefOf(L, s)].dia - p - fifths * 4) % 7) + 7) % 7;
+  const toneOf = opt => STYLES[opt.style].tone || TONE;
   const TONE = [0, .55, 0, 1, 0, .9, .2];         // costo de cada intervalo sobre la fundamental: 1 9 3 4 5 6 7
   const METER = [0, .4, .15, .4, .05, .4, .15, .4]; // costo de atacar en cada corchea del compás
-  function musicTables(T, opt, L) {                  // [mano][grado] -> costo por acorde
-    return L.clefs.map((_, h) => Array.from({length: 7}, (_, root) => Float32Array.from(T, t => {
-      let q = 0; for (const p of t) q += TONE[(degree(L, h, p, opt.fifths) - root + 7) % 7];
-      if (isBass(L, h) && t.length && degree(L, h, t[t.length - 1], opt.fifths) !== root) q += .5;   // bajo en la fundamental
-      return q; })));
+
+  // ---------- color armónico ----------
+  // Cada compás tiene un plan: fundamental, costo de cada grado y alteración (en semitonos) de cada grado.
+  const RESOURCES = {dominantes: 'Dominante secundario', prestamo: 'Intercambio modal', tritono: 'Sustitución tritonal', retardos: 'Notas de adorno y retardos', tonicizacion: 'Tonicización',
+    metrica: 'Modulación métrica', polirritmia: 'Polirritmia (3 contra 4)', cuartal: 'Armonía cuartal', politonal: 'Politonalidad', atonal: 'Pasaje de doce sonidos'};
+  const MAJ = [0, 2, 4, 5, 7, 9, 11], mod = (a, n) => ((a % n) + n) % n;
+  function rng(seed) { let x = seed * 2654435761 >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+  // acorde con intervalos exactos sobre una fundamental dada: qué grados suenan y cuánto se alteran
+  let KEY = 0;                                    // armadura en uso, para decidir la escritura
+  const one = (d, a) => { const x = Array(7).fill(0); x[d] = a; return writable(x, KEY); };
+  function exact(deg, semi, ints) { const cost = Array(7).fill(1), alt = Array(7).fill(0), taken = new Set(); let root = deg;
+    for (const [step, iv] of ints) { let d = (deg + step) % 7, a = mod(semi + iv - MAJ[d], 12); if (a > 6) a -= 12; if (Math.abs(a) > 1) return null;
+      if (a && !one(d, a)) { d = mod(d + a, 7); a = mod(semi + iv - MAJ[d], 12); if (a > 6) a -= 12; if (Math.abs(a) > 1 || !one(d, a)) return null; }   // evita dobles alteraciones: Si doble bemol se escribe La becuadro
+      if (taken.has(d)) return null; taken.add(d); if (!step) root = d; alt[d] = a; cost[d] = step === 6 ? .15 : 0; } return {root, cost, alt}; }
+  const DOM = [[0, 0], [2, 4], [4, 7], [6, 10]], MIN7 = [[0, 0], [2, 3], [4, 7], [6, 10]];
+  const domOf = r => exact((r + 4) % 7, MAJ[r] + 7, DOM), twoOf = r => exact((r + 1) % 7, MAJ[r] + 2, MIN7);
+  // la alteración tiene que poder escribirse con un solo signo
+  function writable(alt, fifths) { const sh = [3, 0, 4, 1, 5, 2, 6], fl = [6, 2, 5, 1, 4, 0, 3]; return alt.every((a, d) => { if (!a) return true; const st = mod(d + fifths * 4, 7), k = fifths > 0 && sh.slice(0, fifths).includes(st) ? 1 : fifths < 0 && fl.slice(0, -fifths).includes(st) ? -1 : 0; return Math.abs(k + a) <= 1; }); }
+  function planColor(L, opt) {
+    KEY = opt.fifths; const st = STYLES[opt.style], on = opt.color || {}, found = {}, tone = toneOf(opt), rows = opt.ensemble ? 1 : L.nsys, last = L.bars - 1, plan = [];
+    for (let y = 0; y < rows; y++) { const roots = Array.from({length: L.bars}, (_, b) => harmony(y, L.nsys, b, L.bars, opt)), rnd = rng(y * 31 + 7), used = new Set([0]);
+      const P = roots.map(root => ({root, cost: Array.from({length: 7}, (_, d) => tone[(d - root + 7) % 7]), alt: Array(7).fill(0)}));
+      const put = (b, e, k, extra = {}) => { if (!e || used.has(b) || b < 0 || b > last || !writable(e.alt, opt.fifths) || (e.lh && !writable(e.lh.alt, opt.fifths))) return false; P[b] = {...P[b], ...e, ...extra, kind: k}; used.add(b); (found[k] ??= []).push([y, b]); return true; };
+      const some = (ok, k) => { const c = roots.map((_, b) => b).filter(b => !used.has(b) && b > 0 && b < last && ok(b)); while (c.length && k > 0) { const b = c.splice(Math.floor(rnd() * c.length), 1)[0]; if (put_(b)) k--; } }; let put_ = () => false;
+      if (on.dominantes) { for (let b = 1; b < last; b++) if (roots[b] === 2 && roots[b + 1] === 5) put(b, domOf(5), 'dominantes');   // en los pasajes menores, la dominante lleva su sensible
+        if (roots[last] === 2 && st.end[2] === 2) put(last, exact(2, 4, [[0, 0], [2, 4], [4, 7]]), 'dominantes'); }
+      if (on.tonicizacion && L.bars > 9) { const c = [1, 3, 4, 5].flatMap(q => roots.map((x, b) => x === q && b > 3 && b < last - 2 ? b : -1)).filter(b => b > 0 && !used.has(b) && !used.has(b - 1) && !used.has(b - 2)); if (c.length) { const b = c[Math.floor(rnd() * c.length)], q = roots[b], a = twoOf(q), d = domOf(q); if (a && d && writable(a.alt, opt.fifths) && writable(d.alt, opt.fifths)) { put(b - 2, a, 'tonicizacion'); put(b - 1, d, 'tonicizacion'); used.add(b); } } }
+      if (on.tritono) { put_ = b => { const e = exact(1, 1, [[0, 0], [2, 4], [4, 7]]); if (e && !e.alt[6]) e.cost[6] = .15; return put(b, e, 'tritono'); }; some(b => roots[b] === 4 && (roots[b + 1] === 0 || roots[b + 1] === 5), 1); }
+      if (on.prestamo) { put_ = b => put(b, roots[b] === 3 ? exact(3, 5, [[0, 0], [2, 3], [4, 7]]) : roots[b] === 1 ? exact(1, 2, [[0, 0], [2, 3], [4, 6], [6, 10]]) : exact(5, 8, [[0, 0], [2, 4], [4, 7]]), 'prestamo'); some(b => roots[b] === 3 || roots[b] === 1 || (roots[b] === 5 && roots[b + 1] !== 5), Math.max(1, Math.round(L.bars / 12))); }
+      if (on.dominantes) { put_ = b => put(b, domOf(roots[b + 1]), 'dominantes'); some(b => [1, 3, 4, 5].includes(roots[b + 1]) && !used.has(b + 1) && roots[b] !== roots[b + 1], Math.max(1, Math.round(L.bars / 12))); }
+      if (on.cuartal && (opt.ensemble || y % 2 === 0)) { put_ = b => put(b, {root: roots[b], alt: Array(7).fill(0), cost: Array.from({length: 7}, (_, d) => [0, .9, .5, 0, .5, .9, 0][(d - roots[b] + 7) % 7]), quartal: 1}, 'cuartal'); some(() => true, 1); }
+      if (on.politonal && (opt.ensemble || y % 2 === 1)) { put_ = b => { const e = exact((roots[b] + 1) % 7, MAJ[roots[b]] + 2, [[0, 0], [2, 4], [4, 7]]), l = P[b]; return e && put(b, {...e, root: roots[b], lh: {cost: l.cost, alt: l.alt}}, 'politonal'); }; some(b => [0, 3].includes(roots[b]), 1); }   // tríada mayor un tono arriba sobre el acorde de la izquierda
+      if (on.atonal && (opt.ensemble || y % 3 === 1)) { put_ = b => put(b, {root: roots[b], cost: Array(7).fill(0), alt: Array(7).fill(0), lh: {cost: [0, 0, 3, 0, 0, 0, 3], alt: [1, 1, 0, 1, 1, 1, 0]}}, 'atonal') || put(b, {root: roots[b], cost: Array(7).fill(0), alt: Array(7).fill(0), lh: {cost: [3, 0, 0, 3, 0, 0, 0], alt: [0, -1, -1, 0, -1, -1, -1]}}, 'atonal'); some(b => b % 8 > 3, 1); }   // siete sonidos en una mano, los cinco restantes en la otra
+      if (on.polirritmia && L.bars > 6 && (opt.ensemble || y % 2 === 0)) { const b0 = 1 + Math.floor(rnd() * (L.bars - 6)); for (let b = b0; b < b0 + 3; b++) P[b].poly = b - b0 + 1; (found.polirritmia ??= []).push([y, b0]); }
+      if (on.retardos) P.forEach((e, b) => { if (b && b < last) { e.orn = 1; if (!e.kind && b % 2 && roots[b] !== roots[b - 1] && tone === TONE) { e.sus = 1; (found.retardos ??= []).push([y, b]); } } });
+      plan.push(P); }
+    if (on.metrica && !opt.ensemble && L.nsys > 2) found.metrica = [[Math.floor(L.nsys / 3), 0]];
+    L.plan = plan; L.found = found;
   }
+  const planAt = (L, s, b) => L.plan && L.plan[Math.min(L.plan.length - 1, sysOf(L, s))][b];
+  const lowHand = (L, s) => clefOf(L, s) === 'f' || (isBass(L, s) && L.kind !== 'keys');
+  const side = (L, s, e) => e.lh && lowHand(L, s) ? e.lh : e;
+  // pulso: cuánto cuesta atacar en cada columna
+  function pulse(L, s, b, c, e, st) { if (e.poly && !lowHand(L, s)) return ((e.poly - 1) * 8 + c) % 3 ? .8 : 0; return (st.meter ? st.meter[clefOf(L, s) === 'f' ? 1 : 0] : METER)[c]; }
 
   // tinta fija: líneas, barras de compás, plicas, barras de corchea, silencios
   function staticInk(L, S, grid, opt) {
@@ -175,6 +234,7 @@ const Engine = (() => {
         if (e.type !== 1) dn ? rect(x - HEADW / 2, y + bot, STEM, end - bot) : rect(x + HEADW / 2 - STEM, y + end, STEM, t - end);
         if (e.type === 8 && !e.beam) rect(dn ? x - HEADW / 2 : x + HEADW / 2, y + (dn ? end - 1.9 : end + .3), .5, 1.6, .4);
         if (e.trem !== undefined) { const h = e.type === 8 ? 1.2 : 1.8; rect((dn ? x - HEADW / 2 : x + HEADW / 2) - .5, y + e.trem - h / 2, 1, h, .68); }
+        for (const [p] of L.signs?.[s * L.cols + b * 8 + e.c] || []) rect(x - HEADW / 2 - .9, y + YS[p] - .9, .8, 1.8, .4);
         if (e.type <= 2) for (const n of ch) rect(x - .3, y + YS[n] - .3, .6, .6, -.8);
         if (bot >= 5) rect(x - .85, y + 5 - LINE / 2, 1.7, LINE, .4);
         if (e.beam && e.beam !== 'end') rect(x + HEADW / 2 - STEM, y + BEAM - BEAMH / 2, L.cx[b * 8 + e.c + 1] - x + STEM, BEAMH);
@@ -228,9 +288,18 @@ const Engine = (() => {
     const key = new Map(T.map((t, i) => [t.join(), i]));
     T.forEach((t, i) => { if (i) { parent[i] = key.get(t.slice(0, -1).join()); last[i] = t[t.length - 1]; } });
     const cost = quad.map((q, i) => q + T[i].length * self * (opt.spare ?? 0.8));   // penaliza notas que apenas aportan
-    const mu = STYLES[opt.style] ? opt.music * self * 1.5 : 0, MT = mu ? musicTables(T, opt, L) : null, I = GROUPS[L.kind].strings;
-    // acordes sin digitación posible en ese instrumento: prohibidos
-    const BAN = L.clefs.map((_, h) => Float64Array.from(T, t => I && t.length && !fingering(t.map(p => pitch(L, h, p, opt.fifths).midi).reverse(), I[h]) ? 1e9 : 0));
+    const gw = !!STYLES[opt.style]?.meter;   // en los géneros, los golpes débiles llevan acordes más livianos
+    const mu = STYLES[opt.style] ? opt.music * self * 1.5 : 0, MT = mu ? {} : null, I = GROUPS[L.kind].strings;
+    // tablas por mano, plan del compás y momento (retardo, adorno o normal)
+    const table = (s, b, c) => { const h = s % L.group, e = planAt(L, s, b), v = side(L, s, e), ph = e.sus && c < 2 && !lowHand(L, s) ? 1 : e.orn && c % 2 && !isBass(L, s) ? 2 : 0, key = `${h}|${v.cost}|${e.quartal || 0}|${ph}|${isBass(L, s) ? e.root : ''}`;
+      return MT[key] ??= Float32Array.from(T, t => { let q = 0; for (const p of t) { const d = degree(L, h, p, opt.fifths); let k = v.cost[d]; const iv = (d - e.root + 7) % 7; if (ph === 1) k = iv === 3 ? 0 : iv === 2 ? .9 : k; if (ph === 2 && k > .4) k *= .5; q += k; }
+        if (e.quartal) for (let i = 1; i < t.length; i++) if (t[i] - t[i - 1] !== 3) q += .3;
+        if (isBass(L, h) && t.length && degree(L, h, t[t.length - 1], opt.fifths) !== e.root) q += .5;   // bajo en la fundamental
+        return q; }); };
+    // acordes sin digitación posible en ese instrumento, con sus alteraciones: prohibidos
+    const BAN = {}, banOf = (s, b) => { const h = s % L.group, e = planAt(L, s, b), al = e ? side(L, s, e).alt : null, key = h + '|' + al; return BAN[key] ??= Float64Array.from(T, t => t.length && ((I && !fingering(t.map(p => pitch(L, s, p, opt.fifths, b).midi).reverse(), I[h])) || (al && !I && t.some(p => (h ? p === 0 : p === 11) && al[degree(L, h, p, opt.fifths)] === (h ? 1 : -1)))) ? 1e9 : 0); };
+    const bits = T.map(t => t.reduce((a, p) => a | 1 << p, 0)), forb = new Uint16Array(n), altered = (s, b, p) => { const e = planAt(L, s, b); return e ? side(L, s, e).alt[degree(L, s, p, opt.fifths)] : 0; };
+    if (mu) for (let s = 0; s < S; s++) for (let b = 0; b < L.bars; b++) for (let p = 0; p < 12; p++) if (altered(s, b, p)) forb[s * cols + b * 8] |= 1 << p;   // junto a la barra no hay lugar para el signo
     const top = T.map(t => t.length ? t[0] : -1), bot = T.map(t => t.length ? t[t.length - 1] : -1), idx = new Int16Array(n);
     const near = (s, c, d) => { for (let k = 1; k <= 4; k++) { const x = c + d * k; if (x < 0 || x >= cols) return -1; const g = idx[s * cols + x]; if (g) return isBass(L, s) ? bot[g] : top[g]; } return -1; };
     const pass = () => { let changed = 0;
@@ -238,32 +307,41 @@ const Engine = (() => {
         const s = Math.floor(i / cols), c = i % cols, cur = grid[i];
         if (cur.length) addChord(s, c, cur, -1);
         for (let q = 0; q < 12; q++) lin[q] = 2 * (D[i * 12 + q] + HD[i * 12 + q]);
-        let best = 0, bv = 0, M = null, m0 = 0, L1 = -1, L2 = -1; const line = isBass(L, s) ? bot : top, ban = BAN[s % L.group];
-        if (mu) { M = MT[s % L.group][harmony(sysOf(L, s), L.nsys, c >> 3, L.bars, opt)]; m0 = METER[c % 8]; L1 = near(s, c, -1); L2 = near(s, c, 1); }
-        for (let t = 1; t < T.length; t++) { const l = sum[t] = sum[parent[t]] + lin[last[t]], z = l + cost[t] + ban[t] + (mu ? mu * (M[t] + m0 + leap(line[t], L1) + leap(line[t], L2)) : 0); if (z < bv) { bv = z; best = t; } }
+        let best = 0, bv = 0, M = null, m0 = 0, L1 = -1, L2 = -1; const line = isBass(L, s) ? bot : top, ban = banOf(s, c >> 3), no = forb[i];
+        if (mu) { M = table(s, c >> 3, c % 8); const e = planAt(L, s, c >> 3); m0 = pulse(L, s, c >> 3, c % 8, e, STYLES[opt.style]) * (e.poly ? 1.6 : 1); L1 = near(s, c, -1); L2 = near(s, c, 1); }
+        for (let t = 1; t < T.length; t++) { const l = sum[t] = sum[parent[t]] + lin[last[t]], z = bits[t] & no ? 1e9 : l + cost[t] + ban[t] + (mu ? mu * (M[t] + m0 * (gw ? 1.6 + 1.1 * T[t].length : 1) + leap(line[t], L1) + leap(line[t], L2)) : 0); if (z < bv) { bv = z; best = t; } }
         grid[i] = T[best]; idx[i] = best; if (T[best].length) addChord(s, c, T[best], 1);
         if (T[best] !== cur) { changed++;
           for (let s2 = Math.max(0, s - 1); s2 <= Math.min(S - 1, s + 1); s2++) for (let c2 = Math.max(0, c - 2); c2 <= Math.min(cols - 1, c + 2); c2++) if (s2 !== s || c2 !== c) dirty[s2 * cols + c2] = 1; }
       } return changed; };
     for (let o = 0; o < 5; o++) { opt.progress && opt.progress(o / 5); fixed(); dirty.fill(1); for (let k = 0; k < (o ? 3 : 6); k++) if (pass() < n * 0.01) break; }
+    // Alteraciones: el signo va antes de la primera nota alterada de cada altura en el compás y necesita libre el espacio de su izquierda
+    const signs = (s, b, hit) => { const seen = {}, o = s * cols + b * 8; for (let c = 1; c < 8; c++) { let col = []; for (const p of [...grid[o + c]]) if (altered(s, b, p) && !seen[p]) { const pr = grid[o + c - 1], bad = pr.length && pr[pr.length - 1] > p - 4, tight = col.some(q => Math.abs(q - p) < 5); if (hit(o + c, p, bad, tight)) { seen[p] = 1; col.push(p); } } } };
+    if (mu && Object.keys(L.found).length) {
+      for (let k = 0; k < 4; k++) { let any = 0; for (let s = 0; s < S; s++) for (let b = 0; b < L.bars; b++) if (side(L, s, planAt(L, s, b)).alt.some(Boolean)) signs(s, b, (i, p, bad, tight) => { if (tight) { forb[i] |= 1 << p; dirty[i] = 1; any++; return false; } if (bad) { for (let q = Math.max(0, p - 3); q < 12; q++) forb[i - 1] |= 1 << q; dirty[i - 1] = 1; any++; } return true; });
+        if (!any) break; pass(); pass(); }
+      for (let s = 0; s < S; s++) for (let b = 0; b < L.bars; b++) signs(s, b, (i, p, bad, tight) => { if (!bad && !tight) return true; grid[i] = T[key.get(grid[i].filter(q => q !== p).join())]; return false; });   // último recurso: sin lugar, no hay nota
+    }
     // acorde final: si el último compás quedó casi vacío, la obra cierra igual sobre la tónica
     if (mu) { const at = (S - 1) * cols - 8, root = harmony(L.nsys - 1, L.nsys, L.bars - 1, L.bars, opt); let k = 0;
       for (let i = 0; i < 8; i++) k += grid[at + i].length + grid[at + cols + i].length;
-      if (k < 12) for (let h = 0; h < L.group; h++) { const o = (S - L.group + h) * cols + cols - 8; for (let i = 1; i < 8; i++) grid[o + i] = T[0];
-        const ok = T.filter(t => t.length && t.length <= 4 && !BAN[h][T.indexOf(t)] && t.every(p => [0, 2, 4].includes((degree(L, h, p, opt.fifths) - root + 7) % 7)) && degree(L, h, isBass(L, h) ? t[t.length - 1] : t[0], opt.fifths) === root);
+      if (k < 12) for (let h = 0; h < L.group; h++) { const s = S - L.group + h, o = s * cols + cols - 8, ban = banOf(s, L.bars - 1); for (let i = 1; i < 8; i++) grid[o + i] = T[0];
+        const ok = T.filter((t, i) => t.length && t.length <= 4 && !ban[i] && t.every(p => !altered(s, L.bars - 1, p) && [0, 2, 4].includes((degree(L, h, p, opt.fifths) - root + 7) % 7)) && degree(L, h, isBass(L, h) ? t[t.length - 1] : t[0], opt.fifths) === root);
         grid[o] = ok.reduce((a, b) => b.length > a.length ? b : a, ok[0] || T[0]); } }
+    L.signs = {}; if (mu) for (let s = 0; s < S; s++) for (let b = 0; b < L.bars; b++) signs(s, b, (i, p) => { const a = pitch(L, s, p, opt.fifths, b).alter; (L.signs[i] ??= []).push([p, a > 0 ? 'sharp' : a < 0 ? 'flat' : 'natural']); return true; });
     return grid;
   }
 
   // ---------- alturas ----------
   const STEP = 'CDEFGAB', SEMI = [0, 2, 4, 5, 7, 9, 11];
-  function pitch(L, s, p, fifths) {              // p: índice en YS
+  function pitch(L, s, p, fifths, bar) {              // p: índice en YS
     const oct = register(sysOf(L, s), L);      // diatónico: Do4 = 28
     const dia = CLEF[clefOf(L, s)].dia - p + oct * 7;
     const st = ((dia % 7) + 7) % 7, o = Math.floor(dia / 7);
     let alter = 0; const sh = [3, 0, 4, 1, 5, 2, 6];
     if (fifths > 0 && sh.slice(0, fifths).includes(st)) alter = 1;
     if (fifths < 0 && [...sh].reverse().slice(0, -fifths).includes(st)) alter = -1;
+    const e = bar === undefined ? null : planAt(L, s, bar); if (e) alter += side(L, s, e).alt[degree(L, s, p, fifths)];
     return {step: STEP[st], octave: o, alter, midi: 12 * (o + 1) + SEMI[st] + alter};
   }
   // registro: agudo arriba, grave abajo; los instrumentos de menor extensión quedan en el centro
@@ -271,10 +349,11 @@ const Engine = (() => {
   const third = (sys, n) => sys < Math.floor(n / 3) ? 1 : sys >= n - Math.floor(n / 3) ? -1 : 0;
 
   function compose(L, dark, opt) {
+    if (STYLES[opt.style] && opt.music) planColor(L, opt);
     const grid = solve(L, dark, opt), staves = [];
     for (let s = 0; s < L.S; s++) { const bars = [];
       for (let b = 0; b < L.bars; b++) bars.push(barEvents(grid, L, s, b).map(e => ({...e, col: b * 8 + e.c,
-        pos: e.rest ? [] : grid[s * L.cols + b * 8 + e.c], midi: e.rest ? [] : grid[s * L.cols + b * 8 + e.c].map(p => pitch(L, s, p, opt.fifths).midi)})));
+        pos: e.rest ? [] : grid[s * L.cols + b * 8 + e.c], midi: e.rest ? [] : grid[s * L.cols + b * 8 + e.c].map(p => pitch(L, s, p, opt.fifths, b).midi)})));
       staves.push(bars); }
     return {L, opt, grid, staves};
   }
@@ -291,26 +370,34 @@ const Engine = (() => {
   function clock(sc, ensemble) {
     const {L} = sc, nsys = ensemble ? 1 : L.nsys, end = nsys * L.cols, t = new Float64Array(end + 1), ex = STYLES[sc.opt.style];
     for (let i = 0; i < end; i++) { const c = i % L.cols, left = L.cols - 1 - c, bar = c % 32 / 32; let k = 1;
-      if (ex) { k = 1.05 - .1 * Math.sin(Math.PI * bar); if (left < 8) k += (8 - left) * .045; if (end - i <= 16) k += (17 - (end - i)) * .05; }
+      if (ex) { const ru = ex.rub ?? 1; k = 1 + ru * (.05 - .1 * Math.sin(Math.PI * bar)); if (left < 8) k += ru * (8 - left) * .045; if (end - i <= 16) k += (17 - (end - i)) * .05; if (sc.L.found?.metrica && !ensemble) { const y = Math.floor(i / L.cols), a = Math.floor(nsys / 3); if (y >= a && y < nsys - a) k /= metric(sc.opt); }
+        if (ex.swing) k *= c % 2 ? 1 - ex.swing : 1 + ex.swing; }
       t[i + 1] = t[i] + k; }
     return t;
   }
+  // modulación métrica del tercio central: la corchea con puntillo pasa a ser negra (más vivo) o la negra con puntillo pasa a ser negra (más lento)
+  const metric = opt => opt.tempo >= 84 ? 2 / 3 : 4 / 3;
   function velocity(sc, dyn, e, s, k) {           // k: índice de la nota en el acorde (0 = la más aguda)
     if (!STYLES[sc.opt.style]) return e.c ? .6 : .72;
-    const c = e.col % 32, arc = Math.sin(Math.PI * (c + 2) / 35), lead = isBass(sc.L, s) ? k === e.pos.length - 1 : k === 0;
-    return Math.min(1, (.3 + dyn[sysOf(sc.L, s)] * .085) * (.8 + .25 * arc) * (lead ? 1.3 : .72) * (e.c === 0 ? 1.1 : e.c === 4 ? 1.03 : .94));
+    const pl = planAt(sc.L, s, e.col >> 3), poly = pl?.poly && !lowHand(sc.L, s) ? (((pl.poly - 1) * 8 + e.c) % 3 ? .8 : 1.25) : 0, c = e.col % 32, arc = Math.sin(Math.PI * (c + 2) / 35), lead = isBass(sc.L, s) ? k === e.pos.length - 1 : k === 0;
+    return Math.min(1, (.3 + dyn[sysOf(sc.L, s)] * .085) * (.8 + .25 * arc) * (lead ? 1.3 : .72) * (poly ? poly : STYLES[sc.opt.style].accent ? STYLES[sc.opt.style].accent[e.c] : e.c === 0 ? 1.1 : e.c === 4 ? 1.03 : .94));
   }
 
   function report(sc) {
-    let inside = 0, hard = 0; const I = GROUPS[sc.L.kind].strings;
+    let chroma = 0, inside = 0, hard = 0, groove = 0; const I = GROUPS[sc.L.kind].strings;
     let notes = 0, attacks = 0, maxN = 0, maxSpan = 0, bad = 0, cross = 0;
-    sc.staves.forEach((st, s) => st.forEach(b => { let sum = 0; b.forEach(e => { sum += e.len; if (e.rest) return; attacks++; notes += e.midi.length;
+    sc.staves.forEach((st, s) => st.forEach(b => { let sum = 0; b.forEach(e => { sum += e.len; if (e.rest) return; attacks++; { const m = STYLES[sc.opt.style]?.meter; if (m && m[clefOf(sc.L, s) === 'f' ? 1 : 0][e.c] <= .1) groove++; } notes += e.midi.length;
       if (I && !fingering([...e.midi].reverse(), I[s % sc.L.group])) hard++;
-      const h = harmony(sysOf(sc.L, s), sc.L.nsys, e.col >> 3, sc.L.bars, sc.opt); if (h !== null) for (const p of e.pos) if (TONE[(degree(sc.L, s, p, sc.opt.fifths) - h + 7) % 7] < .3) inside++;
+const pl = planAt(sc.L, s, e.col >> 3); if (pl) for (const p of e.pos) { const v = side(sc.L, s, pl), d = degree(sc.L, s, p, sc.opt.fifths); if (v.cost[d] < .3) inside++; if (v.alt[d]) chroma++; }
       maxN = Math.max(maxN, e.midi.length); maxSpan = Math.max(maxSpan, e.pos[e.pos.length - 1] - e.pos[0] + 1); }); if (sum !== 8) bad++; }));
     if (!I) for (let s = 0; s < sc.L.S; s += 2) for (let c = 0; c < sc.L.cols; c++) { const a = sc.grid[s * sc.L.cols + c], b = sc.grid[(s + 1) * sc.L.cols + c];
-      if (a.length && b.length && pitch(sc.L, s, a[a.length - 1], sc.opt.fifths).midi <= pitch(sc.L, s + 1, b[0], sc.opt.fifths).midi) cross++; }
-    return {hard, inside: inside / notes, notes, attacks, maxN, maxSpan, bad, cross, bars: sc.L.bars * sc.L.nsys};
+      if (a.length && b.length && pitch(sc.L, s, a[a.length - 1], sc.opt.fifths, c >> 3).midi <= pitch(sc.L, s + 1, b[0], sc.opt.fifths, c >> 3).midi) cross++; }
+    // lectura independiente: con la armadura y los signos escritos, ¿se obtiene la misma nota?
+    let misread = 0; for (let s = 0; s < sc.L.S; s++) for (let b = 0; b < sc.L.bars; b++) { const now = {}; for (const e of sc.staves[s][b]) { for (const [p, n] of sc.L.signs?.[s * sc.L.cols + e.col] || []) now[p] = {sharp: 1, flat: -1, natural: 0}[n];
+      e.pos.forEach((p, i) => { const q = pitch(sc.L, s, p, sc.opt.fifths); if (q.midi - q.alter + (p in now ? now[p] : q.alter) !== e.midi[i]) misread++; }); } }
+    // sólo cuentan los recursos que de verdad suenan
+    const heard = {}; for (const [k, list] of Object.entries(sc.L.found || {})) { const l = list.filter(([y, b]) => ['metrica', 'polirritmia', 'retardos', 'cuartal'].includes(k) || sc.staves.some((st, s) => (sc.opt.ensemble || sysOf(sc.L, s) === y) && st[b].some(e => e.pos.some(p => side(sc.L, s, planAt(sc.L, s, b)).alt[degree(sc.L, s, p, sc.opt.fifths)])))); if (l.length) heard[k] = l; }
+    return {misread, heard, chroma, signs: Object.values(sc.L.signs || {}).flat().length, groove: groove / attacks, hard, inside: inside / notes, notes, attacks, maxN, maxSpan, bad, cross, bars: sc.L.bars * sc.L.nsys};
   }
 
   // ---------- dibujo: lista de operaciones ----------
@@ -321,7 +408,7 @@ const Engine = (() => {
     ops.push(['t', meta.title, L.pageW / 2, M + 4.2, 4.6, 'c', 'b']);
     ops.push(['t', meta.subtitle, L.pageW / 2, M + 7.6, 2, 'c', 'i']);
     if (meta.author) ops.push(['t', meta.author, L.pageW - M, M + 9.2, 1.8, 'r', '']);
-    g('met', L.x0 - L.left + 2, M + 10, .75); ops.push(['t', '= ' + meta.tempo + (STYLES[opt.style] ? '   espressivo' + (meta.pedal ? ', con pedal' : '') : ''), L.x0 - L.left + 3.6, M + 10, 1.9, 'l', '']);
+    g('met', L.x0 - L.left + 2, M + 10, .75); ops.push(['t', '= ' + meta.tempo + (STYLES[opt.style] ? '   ' + (STYLES[opt.style].word || 'espressivo') + (meta.pedal ? ', con pedal' : '') : ''), L.x0 - L.left + 3.6, M + 10, 1.9, 'l', '']);
     ops.push(['t', meta.footer, L.pageW / 2, L.pageH - 3, 1.5, 'c', 'i']);
     const dyn = STYLES[opt.style] && !meta.flat ? dynamics(sc) : null;
     for (let s = 0; s < L.S; s++) {
@@ -333,6 +420,7 @@ const Engine = (() => {
       }
       if (up) { const h = PITCH * (L.group - 1) + 4; r(xl - .08, y, .16, h);
         if (keys) g('brace', xl - 1.3, y + h, 2.6, h / 4); else for (const [a, b] of GROUPS[L.kind].families || [[0, L.group - 1]]) { const ya = y + a * PITCH, yb = y + b * PITCH + 4; r(xl - .9, ya - .3, .45, yb - ya + .6); g('btop', xl - .9, ya - .3, .7); g('bbot', xl - .9, yb + .3, .7); } }
+      if (up && L.found?.metrica && !meta.ensemble) { const a = Math.floor(L.nsys / 3), X = xl + 3.6, Y = y - 1.9; if (sys === a) { const slow = metric(opt) < 1; g(slow ? 'met' : 'm8', X, Y, .5); g('mdot', X + (slow ? .75 : 1.05), Y, .5); ops.push(['t', '=', X + 1.7, Y, 1.5, 'l', '']); g('met', X + 2.9, Y, .5); } else if (sys === L.nsys - a) ops.push(['t', 'Tempo I', X, Y, 1.5, 'l', 'i']); }
       if (meta.abbr) ops.push(['t', meta.abbr[row], xl - 1.3, y + 2.5, 1.5, 'r', '']);
       if ((up || meta.abbr) && dyn && (!sys || meta.ensemble || dyn[sys] !== dyn[sys - 1])) g(DYN[dyn[sys]], xl + 3.4, y + 6.1);
       if (meta.ensemble && up && s + L.group < L.S) r(xl - .08, y, .16, PITCH * L.group);
@@ -350,9 +438,10 @@ const Engine = (() => {
         const ev = sc.staves[s][b];
         ev.forEach((e, i) => {
           const x = L.cx[e.col];
-          if (e.rest) { if (e.full) g('rest1', bx + L.barW / 2 - .55, y + 1, .85); else g('rest' + e.type, x - .45, y + 2, .8); return; }
+          if (e.rest) { if (e.full) g('rest1', bx + L.barW / 2 - .55, y + 1, .85); else { const near = (L.signs?.[s * L.cols + e.col + e.len] || []).filter(k => Math.abs(YS[k[0]] - 2) < 2.3).map(k => YS[k[0]]); g('rest' + e.type, x - .45 - (near.length ? .2 : 0), y + (near.length ? near[0] >= 2 ? -.1 : 4.3 : 2), .8); } return; }   // el silencio se corre si al lado hay una alteración
           const hd = e.type === 1 ? 'whole' : e.type === 2 ? 'half' : 'head', hx = x - HEADW / 2;
           for (const p of e.pos) { g(hd, hx, y + YS[p]); for (let d = 0; d < e.dots; d++) g('dot', x + .85 + d * .5, y + YS[p] + (p % 2 ? -.5 : 0)); }
+          for (const [p, n] of L.signs?.[s * L.cols + e.col] || []) if (e.pos.includes(p)) g(n, hx - .1 - GLYPHS[n].w * .82, y + YS[p], .82);
           const t = YS[e.pos[0]], bot = YS[e.pos[e.pos.length - 1]];
           if (bot >= 5) r(x - .85, y + 5 - .08, 1.7, .16);
           if (e.type !== 1) { const dn = stemDown(e, e.pos), end = stemEnd(e, t, bot, dn);
@@ -366,7 +455,7 @@ const Engine = (() => {
     return ops;
   }
 
-  return {GROUPS, clefOf, sysOf, fingering, STYLES, DYN, dynamics, clock, velocity, harmony, stemDown, layout, prepare, compose, report, draw, pitch, register, blur, R, PITCH, YS};
+  return {RESOURCES, metric, GROUPS, clefOf, sysOf, fingering, STYLES, DYN, dynamics, clock, velocity, harmony, stemDown, layout, prepare, compose, report, draw, pitch, register, blur, R, PITCH, YS};
 })();
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) onmessage = e => {
   const {id, gray, layout, image, opt} = e.data, L = Engine.layout(layout), w = Math.round(L.W * Engine.R), h = Math.round(L.H * Engine.R);

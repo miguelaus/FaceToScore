@@ -1,0 +1,271 @@
+/* Rostro en clave: interfaz, sonido y descargas. */
+{
+const $ = id => document.getElementById(id), nf = new Intl.NumberFormat('es-AR');
+// max: notas por mano · narrow: extensión central · pedal: resuena hasta cambiar de compás · loop: sonido sostenido
+// rows: grabaciones por pentagrama [voces agudas, voces graves] · pan: lugar en la sala (-1 izquierda, 1 derecha) · hall: segundos de reverberación
+const INST = {
+  piano: {n: 'Piano de cola', g: 'Teclados', max: 5, pedal: 1, prog: 0, rel: .16, wet: .22, solo: 'para piano solo', ens: k => `para ${k} pianos`, note: 'Recorre casi todo el teclado, de agudo a grave.'},
+  clavecin: {n: 'Clavecín', g: 'Teclados', max: 5, narrow: 1, flat: 1, prog: 6, rel: .07, wet: .25, solo: 'para clavecín solo', ens: k => `para ${k} clavecines`, note: 'Sin matices escritos: el clavecín suena siempre con la misma fuerza.'},
+  organo: {n: 'Órgano de tubos', g: 'Teclados', max: 5, narrow: 1, loop: 1, prog: 19, rel: .1, wet: .5, hall: 4, solo: 'para órgano', ens: k => `para ${k} órganos`, note: 'Las notas se sostienen enteras. Los matices se hacen con los registros.'},
+  rhodes: {n: 'Piano eléctrico', g: 'Teclados', max: 5, narrow: 1, pedal: 1, prog: 4, rel: .2, wet: .2, solo: 'para piano eléctrico', ens: k => `para ${k} pianos eléctricos`, note: 'Un Rhodes auténtico, redondo y suave.'},
+  arpa: {n: 'Arpa', g: 'Cuerda pulsada y percusión', max: 4, pedal: 1, prog: 46, rel: .5, wet: .32, solo: 'para arpa sola', ens: k => `para ${k} arpas`, note: 'Hasta 4 notas por mano, porque el meñique no se usa. Toda la obra usa una sola armadura, sin cambios de pedales.'},
+  guitarras: {n: 'Dos guitarras', g: 'Cuerda pulsada y percusión', kind: 'guitars', max: 4, narrow: 1, rows: [['guitarra'], ['guitarra']], pan: [-.4, .4], parts: ['Guitarra 1', 'Guitarra 2'], prog: 24, progs: [24, 24], pedal: 1, rel: .25, wet: .26, solo: 'para dos guitarras', ens: k => `para ${k * 2} guitarras`, note: 'Un pentagrama por guitarra, hasta 4 notas a la vez. Cada acorde tiene una digitación posible en la afinación normal.'},
+  marimba: {n: 'Marimba (dos intérpretes)', p: 'Marimba', g: 'Cuerda pulsada y percusión', max: 4, narrow: 1, prog: 12, rel: .5, wet: .3, solo: 'para dos marimbistas', ens: k => `para ${k * 2} marimbistas`, note: 'Cada pentagrama es para un intérprete con cuatro baquetas. La nota más grave pide una marimba de cinco octavas.'},
+  violines: {n: 'Dos violines', g: 'Cámara', kind: 'violins', max: 2, span: 7, narrow: 1, loop: 1, rows: [['violin'], ['violin']], trem: ['violin-trem', 'violin-trem'], pan: [-.4, .4], parts: ['Violín 1', 'Violín 2'], prog: 40, progs: [40, 40], rel: .12, wet: .4, solo: 'para dos violines', ens: k => `para ${k * 2} violines`, note: 'Dobles cuerdas como máximo, siempre en cuerdas vecinas. Las zonas oscuras se tocan en trémolo, que suma tinta al rostro.'},
+  cuarteto: {n: 'Cuarteto de cuerdas', g: 'Cámara', kind: 'quartet', max: 2, span: 7, narrow: 1, loop: 1, rows: [['violin'], ['violin'], ['chelo'], ['chelo']], trem: ['violin-trem', 'violin-trem', 'viola-trem', 'chelo-trem'], pan: [-.55, -.2, .25, .55], parts: ['Violín 1', 'Violín 2', 'Viola', 'Violonchelo'], prog: 40, progs: [40, 40, 41, 42], rel: .14, wet: .4, solo: 'para cuarteto de cuerdas', ens: k => `para ${k} cuartetos de cuerdas`, note: 'Dos violines, viola y violonchelo, cada uno con su clave. Dobles cuerdas como máximo y trémolo en las zonas oscuras.'},
+  cuerdas: {n: 'Orquesta de cuerdas', p: 'Cuerdas', g: 'Grandes conjuntos', max: 5, narrow: 1, loop: 1, rows: [['violines', 'violas'], ['violas', 'chelos']], pan: [-.25, .3], prog: 48, rel: .22, wet: .42, hall: 2.8, solo: 'para orquesta de cuerdas', ens: () => 'para gran orquesta de cuerdas', note: 'Cada nota del acorde la toca un grupo distinto. Violines y violas arriba, violas y chelos abajo.'},
+  sinfonica: {n: 'Orquesta sinfónica', g: 'Grandes conjuntos', kind: 'symphony', max: 5, narrow: 1, loop: 1, one: 1, prog: 48, rel: .16, wet: .42, hall: 2.8, rows: [['flauta', 'oboe'], ['clarinete'], ['trompa'], ['trompeta'], ['trombon', 'tuba'], ['violines'], ['violas'], ['chelos']], tuba: 4,
+    pan: [-.1, .12, -.4, .3, .45, -.6, .25, .6], level: [.9, .85, .8, .45, .6, 1.25, 1.2, 1.25], low: 'contrabajo',
+    parts: ['Flautas y oboes', 'Clarinetes', 'Trompas', 'Trompetas', 'Trombones y tuba', 'Violines', 'Violas', 'Violonchelos y contrabajos'], abbr: ['Fl. Ob.', 'Cl.', 'Tpa.', 'Tpt.', 'Tbn.', 'Vln.', 'Vla.', 'Vc. Cb.'], progs: [73, 71, 60, 56, 57, 48, 48, 48],
+    solo: 'para orquesta sinfónica', ens: k => `para ${k} orquestas sinfónicas`, note: 'Ocho secciones por sistema: maderas, metales y cuerdas. Vientos hasta 4 notas por sección y cuerdas hasta 5. Está escrita en do, sin transportar.'},
+  coro: {n: 'Coro mixto', p: 'Coro', g: 'Grandes conjuntos', max: 4, narrow: 1, loop: 1, chorus: 1, prog: 52, rel: .25, wet: .5, hall: 3.6, solo: 'para coro mixto, sin texto', ens: k => `para ${k} coros mixtos, sin texto`, note: 'Cada nota del acorde la canta un grupo: mujeres arriba, hombres abajo. Se canta con «ah».'}};
+// género: nombre, tempo inicial, descripción (el ritmo y la armonía de cada uno están en engine.js)
+const GENRES = [['Música de concierto', {chacona: ['Chacona clásica', 66, 'Variaciones sobre un mismo bajo. Elegí también su carácter.'], barroco: ['Preludio barroco', 84, 'Corcheas parejas y círculo de quintas.'], romantico: ['Nocturno romántico', 60, 'Mucho rubato y bajo constante.'], impresionista: ['Impresionista', 58, 'Acordes con sextas y novenas, casi sin pulso.'], minimalista: ['Minimalista', 104, 'Pulso fijo y armonía que cambia despacio.']}],
+  ['Música popular', {tango: ['Tango', 104, 'Acentos en 3+3+2 y notas cortas.'], jazz: ['Jazz', 92, 'Swing, acordes con séptimas y novenas, bajo en negras.'], bossa: ['Bossa nova', 104, 'Síncopas suaves sobre un bajo regular.'], flamenco: ['Aire flamenco', 92, 'Cadencia andaluza con acentos fuertes.']}],
+  ['Contemporánea', {ambient: ['Ambient', 48, 'Notas largas y armonía suspendida.'], libre: ['Solo la imagen', 66, 'Sin guía armónica: las notas salen únicamente de la foto.']}]];
+// carácter de la chacona: nombre y tempo inicial
+const MOODS = {nostalgico: ['Nostálgico', 66], melancolico: ['Melancólico', 54], tierno: ['Tierno', 60], sereno: ['Sereno', 58], onirico: ['Onírico', 56], luminoso: ['Luminoso', 76], jugueton: ['Juguetón', 108], heroico: ['Heroico', 92], solemne: ['Solemne', 50], dramatico: ['Dramático', 96], inquieto: ['Inquieto', 88], misterioso: ['Misterioso', 60]};
+// recursos armónicos: qué incluye cada nivel (los nombres y las reglas están en engine.js)
+const LEVELS = {no: [], sutil: ['dominantes', 'prestamo', 'retardos'], marcado: ['dominantes', 'prestamo', 'retardos', 'tritono', 'tonicizacion', 'polirritmia'], experimental: Object.keys(Engine.RESOURCES)};
+const RES = [['Sin cambiar de tonalidad', ['dominantes', 'prestamo', 'tritono', 'retardos']], ['Cambios de centro o de pulso', ['tonicizacion', 'metrica', 'polirritmia']], ['Fuera del sistema tonal', ['cuartal', 'politonal', 'atonal']]];
+const genreOf = k => GENRES.map(g => g[1][k]).find(Boolean), style = () => set.genre === 'chacona' ? set.style : set.genre;
+const DEF = {inst: 'piano', genre: 'chacona', vol: 80, color: 'sutil', staves: 40, ink: 58, contrast: 70, detail: 70, isolate: 30, cutaway: false, invert: false, mode: 'solo', style: 'nostalgico', music: 40, hand: '5,8', fifths: -5, tempo: 66, title: 'Retrato', author: ''};
+let saved = {}; try { saved = JSON.parse(localStorage.getItem('rostro-en-clave') || '{}'); } catch {}
+const set = {...DEF, ...saved};
+const groups = (sel, list) => sel.replaceChildren(...list.map(([label, items]) => { const g = document.createElement('optgroup'); g.label = label; g.append(...items.map(([v, n]) => new Option(n, v))); return g; }));
+groups($('inst'), [...new Set(Object.values(INST).map(v => v.g))].map(g => [g, Object.entries(INST).filter(e => e[1].g === g).map(([k, v]) => [k, v.n])]));
+groups($('genre'), GENRES.map(([n, o]) => [n, Object.entries(o).map(([k, v]) => [k, v[0]])]));
+$('style').replaceChildren(...Object.entries(MOODS).map(([k, v]) => new Option(v[0], k))); if (!MOODS[set.style]) set.style = 'nostalgico';
+if (!INST[set.inst]) set.inst = 'piano'; if (set.style === 'libre') { set.style = 'nostalgico'; set.genre = 'libre'; } if (!genreOf(set.genre)) set.genre = 'chacona';
+$('res').replaceChildren(...RES.map(([n, ks]) => { const f = document.createElement('fieldset'), l = document.createElement('legend'); l.textContent = n; f.append(l, ...ks.map(k => { const a = document.createElement('label'), i = document.createElement('input'); a.className = 'k'; i.type = 'checkbox'; i.id = 'r-' + k; a.append(i, Engine.RESOURCES[k]); return a; })); return f; }));
+const chosen = () => Object.keys(Engine.RESOURCES).filter(k => $('r-' + k).checked), mark = list => Object.keys(Engine.RESOURCES).forEach(k => $('r-' + k).checked = list.includes(k));
+mark(LEVELS[set.color] || saved.mine || LEVELS.sutil);
+for (const k in DEF) { const e = $(k); if (e.type === 'checkbox') e.checked = !!set[k]; else e.value = set[k]; }
+const read = () => { for (const k in DEF) { const e = $(k); set[k] = e.type === 'checkbox' ? e.checked : typeof DEF[k] === 'number' ? +e.value : e.value; }
+  for (const k of ['ink', 'contrast', 'detail', 'isolate', 'tempo', 'music']) $(k + '-o').textContent = set[k]; $('inst-note').textContent = INST[set.inst].note; $('genre-note').textContent = genreOf(set.genre)[2]; $('mood').hidden = set.genre !== 'chacona'; $('mus').hidden = set.genre === 'libre'; $('color-box').hidden = set.genre === 'libre'; queueMicrotask(glow); $('zoom-o').textContent = Math.round(crop.z * 100) + ' %';
+  try { localStorage.setItem('rostro-en-clave', JSON.stringify({...set, mine: chosen()})); } catch {} };
+// luz: cada barra lleva encendido el tramo recorrido
+const glow = () => document.querySelectorAll('input[type=range]').forEach(e => e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min) * 100 + '%'));
+addEventListener('input', glow);
+const say = t => $('msg').textContent = t;
+
+// ---------- foto y encuadre ----------
+let bg = 'con', cut = null, face = null, img = null, crop = {x: .5, y: .5, z: 1}, score = null, ops = null, job = 0, warn = '';
+const lay = () => ({staves: set.staves, fifths: set.fifths, narrow: INST[set.inst].narrow, kind: INST[set.inst].kind});
+const photo = () => bg === 'sin' && cut ? cut.img : img;
+const drawPhoto = (ctx, w, h, src = photo(), back = '#fff') => { const s = Math.max(w / img.width, h / img.height) * crop.z;
+  ctx.fillStyle = back; ctx.fillRect(0, 0, w, h); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, w / 2 - crop.x * img.width * s, h / 2 - crop.y * img.height * s, img.width * s, img.height * s); };
+function clampCrop() { crop.z = Math.min(8, Math.max(1, crop.z)); const c = $('crop'), s = Math.max(c.width / img.width, c.height / img.height) * crop.z, hx = c.width / 2 / s / img.width, hy = c.height / 2 / s / img.height;
+  crop.x = Math.min(1 - hx, Math.max(hx, crop.x)); crop.y = Math.min(1 - hy, Math.max(hy, crop.y)); $('zoom').value = Math.log(crop.z) / Math.log(8) * 100; }
+function preview() { if (!img) return; const c = $('crop'), L = Engine.layout(lay()); c.width = 680; c.height = Math.round(680 * L.H / L.W); clampCrop(); drawPhoto(c.getContext('2d'), c.width, c.height); read(); }
+
+let cascade;
+function findFace() {
+  cascade ??= pico.unpack_cascade(Int8Array.from(atob(CASCADE), c => c.charCodeAt(0)));
+  const k = Math.min(1, 480 / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, px = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) px[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+  let r = pico.run_cascade({pixels: px, nrows: h, ncols: w, ldim: w}, cascade, {shiftfactor: .08, minsize: Math.min(w, h) * .12, maxsize: Math.max(w, h), scalefactor: 1.08});
+  r = pico.cluster_detections(r, .2).filter(q => q[3] > 6).sort((a, b) => b[3] * b[2] - a[3] * a[2]);
+  return r[0] && {y: r[0][0] / h, x: r[0][1] / w, s: r[0][2] / w};
+}
+function autoCrop() { preview(); let f = null; try { f = findFace(); } catch (e) { console.warn(e); } face = f;
+  warn = f ? '' : 'No encontré el rostro automáticamente: arrastrá la foto y usá el zoom para encuadrarlo. ';
+  if (f) { const c = $('crop'), base = Math.max(c.width / img.width, c.height / img.height); crop.z = c.width / (f.s * 1.36 * img.width) / base; crop.x = f.x; crop.y = f.y - f.s * img.width / img.height * .04; }
+  else crop = {x: .5, y: .5, z: 1};
+  preview(); }
+async function load(src, name) { stop();
+  try { const i = new Image(); i.src = src; await i.decode();
+    const k = Math.min(1, 2000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = i.naturalWidth * k; c.height = i.naturalHeight * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); img = c;
+  } catch { return say('No pude abrir esa imagen. Probá con un archivo JPG o PNG.'); }
+  cut = null; setBg('con'); const me = img;
+  $('sample-note').textContent = name ? 'Muestra: ' + name + '.' : 'O probá con una de las esculturas de muestra.';
+  autoCrop();
+  if (!name) { say('Separando a la persona del fondo…'); try { await getCut(); } catch (e) { console.warn(e); } if (img !== me) return;
+    if (cut) await ask(); if (img !== me) return; }
+  make(); }
+// ---------- fondo ----------
+let cutter = null, model = null;
+function setBg(v) { bg = v; $('bg-' + v).checked = true; }
+async function masks(inputs) { // en un Worker si se puede
+  model ??= await (await fetch('recorte-modelo.json')).json();
+  return new Promise(res => { const local = () => setTimeout(() => res(inputs.map(i => Recorte.run(model, i))), 30), id = Math.random();
+    try { if (!cutter) { cutter = new Worker('recorte.js'); cutter.fresh = true; } } catch { return local(); }
+    cutter.onmessage = e => { if (e.data.id === id) res(e.data.masks); }; cutter.onerror = e => { e.preventDefault(); cutter = null; local(); };
+    cutter.postMessage({id, m: cutter.fresh ? model : null, inputs}); cutter.fresh = false; }); }
+async function getCut() { if (cut || !img) return; const src = img, N = Recorte.N, k = Math.min(1, 1100 / Math.max(src.width, src.height)), w = Math.round(src.width * k), h = Math.round(src.height * k);
+  const canvas = (a, b) => { const c = document.createElement('canvas'); c.width = a; c.height = b; return [c, c.getContext('2d', {willReadFrequently: true})]; };
+  // dos miradas: la foto entera y un cuadrado alrededor del rostro, que da un borde más fino
+  const views = [[0, 0, src.width, src.height]]; if (face) { const d = Math.min(face.s * src.width * 3.2, Math.max(src.width, src.height)); views.push([face.x * src.width - d / 2, face.y * src.height - d * .42, d, d]); }
+  const inputs = views.map(([x, y, a, b]) => { const [, g] = canvas(N, N); g.fillStyle = '#888'; g.fillRect(0, 0, N, N); g.imageSmoothingQuality = 'high'; g.drawImage(src, -x * N / a, -y * N / b, src.width * N / a, src.height * N / b); const d = g.getImageData(0, 0, N, N).data, f = new Float32Array(N * N * 3); for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) f[i * 3 + c] = d[i * 4 + c] / 255; return f; });
+  const out = await masks(inputs); if (img !== src) return;
+  const at = (m, u, v) => { u = Math.min(N - 1.001, Math.max(0, u * N - .5)); v = Math.min(N - 1.001, Math.max(0, v * N - .5)); const x = u | 0, y = v | 0, a = u - x, b = v - y, i = y * N + x; return (m[i] * (1 - a) + m[i + 1] * a) * (1 - b) + (m[i + N] * (1 - a) + m[i + N + 1] * a) * b; };
+  let p = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let q = at(out[0], (x + .5) / w, (y + .5) / h);
+    if (views[1]) { const [X, Y, d] = views[1], u = ((x + .5) / k - X) / d, v = ((y + .5) / k - Y) / d, e = Math.min(u, 1 - u, v, 1 - v); if (e > 0) { const f = Math.min(1, e * 12); q = q * (1 - f) + at(out[1], u, v) * f; } } p[y * w + x] = q; }
+  const [ph, g] = canvas(w, h); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h); const im = g.getImageData(0, 0, w, h), gray = new Float32Array(w * h); for (let i = 0; i < w * h; i++) gray[i] = (im.data[i * 4] * .3 + im.data[i * 4 + 1] * .59 + im.data[i * 4 + 2] * .11) / 255;
+  p = Recorte.keep(Recorte.refine(gray, p, w, h), w, h, face); let sum = 0; for (const v of p) sum += v; if (sum < w * h * .02) return;
+  const [ac, ag] = canvas(w, h), ai = ag.createImageData(w, h); for (let i = 0; i < w * h; i++) { ai.data[i * 4 + 3] = Math.round(p[i] * 255); } ag.putImageData(ai, 0, 0);   // negro con transparencia
+  const [cc, cg] = canvas(src.width, src.height); cg.imageSmoothingQuality = 'high'; cg.drawImage(ac, 0, 0, src.width, src.height); cg.globalCompositeOperation = 'source-in'; cg.drawImage(src, 0, 0); cg.globalCompositeOperation = 'destination-over'; cg.fillStyle = '#fff'; cg.fillRect(0, 0, src.width, src.height);
+  cut = {img: cc, alpha: ac}; }
+function ask() { return new Promise(res => { const L = Engine.layout(lay()); for (const [id, s] of [['p-con', img], ['p-sin', cut.img]]) { const c = $(id); c.width = 480; c.height = Math.round(480 * L.H / L.W); drawPhoto(c.getContext('2d'), c.width, c.height, s); }
+  const d = $('ask'), end = v => { setBg(v); d.onclose = null; if (d.open) d.close(); preview(); res(); };
+  $('ask-con').onclick = () => end('con'); $('ask-sin').onclick = () => end('sin'); d.onclose = () => end('con'); if (d.open) d.close(); d.showModal(); }); }
+$('bg').addEventListener('change', async e => { const v = e.target.value; if (v === 'sin' && !cut) { say('Separando a la persona del fondo…'); const me = img; try { await getCut(); } catch (x) { console.warn(x); } if (img !== me) return;
+    if (!cut) { setBg('con'); return say('No pude separar a la persona del fondo en esta foto. Probá con otra o usá «Desvanecer los bordes».'); } }
+  setBg(v); preview(); make(); });
+const takeFile = f => { if (!f) return; const u = URL.createObjectURL(f); load(u).finally(() => URL.revokeObjectURL(u)); };
+$('photo-input').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); });
+addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) takeFile(f); });
+const NAMES = {igea: 'una escultura griega antigua', nefertiti: 'el busto de Nefertiti'};
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => load(SAMPLES[b.dataset.s], NAMES[b.dataset.s]));
+$('auto').onclick = () => { autoCrop(); make(); };
+$('crop').onpointerdown = e => { const c = $('crop'); c.setPointerCapture(e.pointerId); let px = e.clientX, py = e.clientY;
+  c.onpointermove = m => { const r = c.getBoundingClientRect(), s = Math.max(r.width / img.width, r.height / img.height) * crop.z; crop.x -= (m.clientX - px) / s / img.width; crop.y -= (m.clientY - py) / s / img.height; px = m.clientX; py = m.clientY; preview(); };
+  c.onpointerup = c.onpointercancel = () => { c.onpointermove = c.onpointerup = c.onpointercancel = null; later(); }; };
+$('zoom').oninput = e => { crop.z = Math.pow(8, e.target.value / 100); preview(); later(); };
+
+// ---------- generar ----------
+let timer; const later = () => { clearTimeout(timer); timer = setTimeout(make, 450); };
+let worker = null;
+function run(msg) { // el trabajo pesado va en un Worker; si no se puede, en la página
+  return new Promise(async res => {
+    const local = () => setTimeout(() => { const L = Engine.layout(msg.layout); res(Engine.compose(L, Engine.prepare(msg.gray, msg.w, msg.h, msg.image), msg.opt)); }, 30);
+    if (worker) worker.terminate(); worker = null;
+    try { worker = new Worker('engine.js'); } catch { return local(); }
+    worker.onmessage = e => { if (e.data.sc) { const s = e.data.sc; s.L = {...Engine.layout(msg.layout), ...s.L}; res(s); } else $('busy').firstChild.style.width = 10 + e.data.p * 90 + '%'; };
+    worker.onerror = e => { e.preventDefault(); worker = null; local(); };
+    worker.postMessage(msg);
+  });
+}
+async function make() { if (!img) return; clearTimeout(timer); stop(); read(); const id = ++job;
+  const L = Engine.layout(lay()), w = Math.round(L.W * Engine.R), h = Math.round(L.H * Engine.R), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', {willReadFrequently: true}); drawPhoto(x, w, h); const d = x.getImageData(0, 0, w, h).data, gray = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) gray[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255;
+  let alpha = null; if (bg === 'sin' && cut) { x.clearRect(0, 0, w, h); drawPhoto(x, w, h, cut.alpha, 'transparent'); const q = x.getImageData(0, 0, w, h).data; alpha = new Float32Array(w * h); for (let i = 0; i < w * h; i++) alpha[i] = q[i * 4 + 3] / 255; }
+  $('busy').style.display = 'block'; $('busy').firstChild.style.width = '6%'; say('Escribiendo las notas…');
+  const [hn, hs] = set.hand.split(',').map(Number), span = Math.min(hs, INST[set.inst].span || 99), maxN = Math.min(hn, INST[set.inst].max);
+  const sc = await run({id, w, h, gray, layout: lay(), opt: {maxN, span, fifths: set.fifths, cutaway: set.cutaway, style: style(), tempo: set.tempo, color: Object.fromEntries(chosen().map(k => [k, 1])), music: set.music / 100, ensemble: set.mode === 'ens'},
+    image: {isolate: set.isolate / 100, local: set.detail / 100, detail: set.detail / 100, contrast: set.contrast / 100, bright: 1 - set.ink / 100, invert: set.invert, alpha}});
+  if (id !== job) return; $('busy').style.display = 'none'; score = sc; retitle(); facts(); }
+const meta = () => { const I = INST[set.inst], st = Engine.STYLES[style()], ens = set.mode === 'ens', form = st ? st.name || 'Chacona ' + MOODS[set.style][0].toLowerCase().replace(/o$/, 'a').replace(/ón$/, 'ona') : 'Retrato sonoro';
+  return {title: set.title || 'Retrato', author: set.author, tempo: set.tempo, ensemble: ens, subtitle: form + ' ' + (ens ? I.ens(Engine.layout(lay()).nsys) : I.solo), word: st ? st.word || 'espressivo' : '',
+    part: I.p || I.n, parts: I.parts, abbr: I.abbr, program: I.prog, programs: I.progs, pedal: !!(['piano', 'rhodes'].includes(set.inst) && st && !st.dry), flat: !!I.flat,
+    footer: ens ? 'Todos leen la página a la vez, de izquierda a derecha.' : 'Se lee como cualquier partitura: de izquierda a derecha y de arriba hacia abajo.'}; };
+function retitle() { if (!score) return; read(); score.opt.tempo = set.tempo; ops = Engine.draw(score, meta()); paint(); }
+
+// ---------- pantalla ----------
+let zoom = 0; const wide = matchMedia('(min-width:720px)');   // zoom 0 = hoja entera
+function paint() { if (!score) return; const L = score.L, v = $('view'), full = document.fullscreenElement || wide.matches, room = full ? 56 : 24, byW = v.clientWidth - room, fitW = full ? Math.max(240, Math.min(byW, (v.clientHeight - room) / Math.SQRT2)) : byW, w = zoom ? zoom * L.pageW : fitW, h = w * L.pageH / L.pageW;
+  $('sheet').style.width = w + 'px'; $('sheet').style.height = h + 'px';
+  let k = w / L.pageW * Math.max(2, devicePixelRatio || 1); k = Math.min(k, Math.sqrt(15.5e6 / (L.pageW * L.pageH)));
+  const c = $('score'); c.width = L.pageW * k; c.height = L.pageH * k; Out.canvas(c.getContext('2d'), ops, k, L); veil(); }
+const scale = f => { const v = $('view'), L = score?.L; if (!L) return; const old = $('sheet').clientWidth / L.pageW, z = Math.min(22, Math.max(1.5, old * f)), fx = (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth, fy = (v.scrollTop + v.clientHeight / 2) / v.scrollHeight;
+  zoom = z; paint(); v.scrollLeft = fx * v.scrollWidth - v.clientWidth / 2; v.scrollTop = fy * v.scrollHeight - v.clientHeight / 2; };
+$('in').onclick = () => scale(1.5); $('out').onclick = () => scale(1 / 1.5); $('fit').onclick = () => { zoom = 0; paint(); };
+const ro = new ResizeObserver(() => { if (!zoom) paint(); }); ro.observe($('view')); document.fonts?.ready.then(paint);
+// comparar: la foto se corre sobre la partitura como un telón
+function veil() { const on = $('compare').getAttribute('aria-pressed') === 'true', c = $('veil'); $('split-box').hidden = !on; c.style.display = $('seam').style.display = on && score ? 'block' : 'none'; if (!on || !score) return;
+  const L = score.L, k = $('sheet').clientWidth / L.pageW, p = +$('split').value; c.style.left = L.x0 * k + 'px'; c.style.top = L.top * k + 'px'; c.style.width = L.W * k + 'px'; c.style.height = L.H * k + 'px';
+  const W = 900, H = Math.round(900 * L.H / L.W); if (c.dataset.job !== String(job) || c.height !== H) { c.width = W; c.height = H; const x = c.getContext('2d'); drawPhoto(x, W, H); const d = x.getImageData(0, 0, W, H), q = d.data; for (let i = 0; i < q.length; i += 4) q[i] = q[i + 1] = q[i + 2] = q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11; x.putImageData(d, 0, 0); c.dataset.job = job; }
+  c.style.clipPath = `inset(0 ${100 - p}% 0 0)`; const s = $('seam').style; s.left = (L.x0 + L.W * p / 100) * k + 'px'; s.top = L.top * k + 'px'; s.height = L.H * k + 'px'; }
+$('compare').onclick = () => { const b = $('compare'); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); veil(); }; $('split').oninput = veil;
+$('room').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await $('stage').requestFullscreen(); } catch { say('Este navegador no permite la pantalla completa acá.'); } };
+document.addEventListener('fullscreenchange', () => { zoom = 0; $('room').textContent = document.fullscreenElement ? 'Salir' : 'Modo sala'; paint(); });
+const tabs = [...document.querySelectorAll('[role=tab]')], show = t => tabs.forEach(b => { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; });
+tabs.forEach((b, i) => { b.onclick = () => show(b); b.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; show(n); n.focus(); } }; });
+
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const total = () => Engine.clock(score, set.mode === 'ens').at(-1) * 30 / set.tempo;
+function facts() { if (!score) return; const r = Engine.report(score), ok = !r.bad && !r.cross && !r.hard, chamber = INST[set.inst].kind, SP = {8: 'octava', 9: 'novena', 7: 'séptima', 6: 'sexta', 5: 'quinta'}[r.maxSpan] || 'cuarta';
+  const list = [[nf.format(r.notes), 'notas'], [mmss(total()), 'duración'], [r.maxN, 'notas por pentagrama a la vez, como máximo'], [SP, 'mayor apertura de un acorde'], [nf.format(+(set.tempo / 30).toFixed(1)), 'acordes por segundo, como máximo']];
+  if (set.genre !== 'libre') list.push([Math.round(r.inside * 100) + ' %', 'de las notas, dentro del acorde']);
+  $('facts').replaceChildren(...list.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = b; v.textContent = a; d.append(t, v); return d; }));
+  $('verdict').textContent = ok ? 'Revisado: todos los compases suman 4/4' + (chamber === 'symphony' ? ', y cada nota está en el registro de su sección y tiene quién la toque' : chamber ? ' y cada acorde se puede digitar en la afinación del instrumento' : ', las manos no se cruzan y cada acorde respeta el instrumento y el alcance elegidos') + (chamber === 'symphony' ? '. Los contrabajos suenan una octava más abajo de lo escrito.' : '. Para que sea más cómoda, bajá el tempo o el alcance.') : 'Hay compases por corregir en esta versión.';
+  $('work').textContent = meta().title; $('work-sub').textContent = meta().subtitle; $('work-data').textContent = `${nf.format(r.notes)} notas · ${mmss(total())} · negra = ${set.tempo}`;
+  const H = Object.entries(r.heard); $('heard-box').hidden = !H.length;
+  $('heard').replaceChildren(...H.map(([k, l]) => { const b = document.createElement('button'), n = document.createElement('span'), w = document.createElement('small'), [y, c] = l[Math.floor(l.length / 2)], ens = set.mode === 'ens'; n.textContent = Engine.RESOURCES[k];
+    w.textContent = (ens ? '' : `sistema ${y + 1}, `) + `compás ${c + 1}` + (l.length > 1 ? ` · ${l.length} veces` : ''); b.append(n, w); b.setAttribute('aria-label', `Escuchar ${n.textContent}, ${w.textContent}`); w.textContent = (ens ? '' : `sist. ${y + 1}, `) + `c. ${c + 1}` + (l.length > 1 ? ` · ${l.length}×` : ''); b.onclick = () => start((ens ? 0 : y * score.L.cols) + Math.max(0, c - 1) * 8); return b; }));
+  $('time').textContent = '0:00 / ' + mmss(total()); $('seek').value = 0; say(warn + (warn ? '' : 'Lista. Tocá cualquier compás para escuchar desde ahí.')); }
+
+$('genre').addEventListener('input', () => { $('tempo').value = $('genre').value === 'chacona' ? MOODS[set.style][1] : genreOf($('genre').value)[1]; stop(); });
+$('color').addEventListener('input', () => { const v = $('color').value; if (LEVELS[v]) mark(LEVELS[v]); else $('res-box').open = true; later(); });
+$('res').addEventListener('change', () => { const c = chosen().sort().join(); $('color').value = Object.keys(LEVELS).find(k => [...LEVELS[k]].sort().join() === c) || 'propio'; later(); });
+$('style').addEventListener('input', () => { $('tempo').value = MOODS[$('style').value][1]; stop(); });
+for (const k of ['staves', 'ink', 'contrast', 'detail', 'isolate', 'cutaway', 'invert', 'hand', 'fifths', 'style', 'genre', 'music', 'mode', 'inst']) $(k).addEventListener('input', () => { read(); if (k === 'staves' || k === 'fifths') preview(); later(); });
+$('mode').addEventListener('input', stop); $('vol').addEventListener('input', () => { read(); if (master) master.gain.setTargetAtTime(loud(), ac.currentTime, .03); }); $('inst').addEventListener('input', () => { stop(); sounds(set.inst).catch(() => {}); });
+for (const k of ['title', 'author', 'tempo']) $(k).addEventListener('input', () => { stop(); retitle(); facts(); });
+
+// ---------- sonido ----------
+let ac = null, master = null, dry = null, send = null, hallNow = null, play = null, asked = 0, seeking = false, meter = null, wave = null, level = 0; const banks = {}, halls = {}, loud = () => (set.vol / 100) ** 1.6 * 1.25;
+// Banco de grabaciones: una o dos intensidades, una muestra cada dos o tres semitonos, con su corrección de afinación.
+function sound(k) { return banks[k] ??= (async () => { const res = await fetch(`sonido-${k}.json`); if (!res.ok) throw Error(res.status); const j = await res.json(), dc = new OfflineAudioContext(2, 1, 32000);
+  const layers = j.layers || [Object.fromEntries(Object.entries(j.notes).map(([m, b]) => [m, [b, 0, j.gain * 1.1]]))], sus = j.layers ? j.sus : 1;
+  const one = async ([b, cents, g]) => { const buf = await dc.decodeAudioData(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer), d = buf.getChannelData(0), sr = buf.sampleRate; let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); let i = 0; while (i < d.length && Math.abs(d[i]) < pk * .02) i++;
+    const n = {buf, off: Math.max(0, i / sr - .003), cents, g};
+    if (sus) { const len = d.length / sr, a = len > 3.4 ? 1.4 : .9, z = Math.min(len - .45, 3.9), A = Math.floor(sr * a), B = Math.floor(sr * z), X = Math.floor(sr * .45);   // bucle con fundido para sostener la nota
+      if (B - A > X * 1.5) { for (let c = 0; c < buf.numberOfChannels; c++) { const q = buf.getChannelData(c); for (let y = 0; y < X; y++) { const w = y / X; q[B - X + y] = q[B - X + y] * Math.sqrt(1 - w) + q[A - X + y] * Math.sqrt(w); } } n.loop = [A / sr, B / sr]; } }
+    return n; };
+  const out = []; for (const l of layers) { const e = Object.entries(l), v = await Promise.all(e.map(x => one(x[1]))); out.push(e.map((x, i) => [+x[0], v[i]])); }
+  return out; })().catch(e => { delete banks[k]; throw e; }); }
+const bankNames = i => { const I = INST[i]; return [...new Set([...(I.rows || [[i]]).flat(), ...(I.trem || []), ...(I.low ? [I.low] : [])])]; };
+async function sounds(i, tick) { const names = bankNames(i), o = {}; let n = 0; await Promise.all(names.map(async k => { o[k] = await sound(k); tick?.(++n, names.length); })); return o; }
+function pick(bank, n, v) { const at = l => l.reduce((a, b) => Math.abs(b[0] - n) < Math.abs(a[0] - n) ? b : a); let best = at(bank[v > .5 ? bank.length - 1 : 0]);
+  if (Math.abs(best[0] - n) > 4) for (const l of bank) { const c = at(l); if (Math.abs(c[0] - n) < Math.abs(best[0] - n)) best = c; }
+  return [best[1], 2 ** ((n - best[0]) / 12 - best[1].cents / 1200)]; }
+// Sala: primeras reflexiones y una cola en la que los agudos se apagan antes que los graves
+function hall(sec) { return halls[sec] ??= (() => { const sr = ac.sampleRate, n = Math.floor(sr * (sec + .1)), ir = ac.createBuffer(2, n, sr), pre = Math.floor(sr * .022);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let a = 0, b = 0; for (let i = pre; i < n; i++) { const t = (i - pre) / sr, w = Math.random() * 2 - 1; a += (w - a) * .06; b += (w - b) * .35; d[i] = (a * 2.6 * Math.exp(-6.2 * t / sec) + (b - a) * 1.1 * Math.exp(-7.5 * t / sec) + (w - b) * .4 * Math.exp(-14 * t / sec)) * Math.min(1, t / .03); }
+    for (const [ms, g] of [[11, .5], [17, .42], [23, .36], [31, .3], [41, .24], [53, .2]]) d[Math.floor(sr * (ms + c * 2.3) / 1000)] += g * (c ? -1.4 : 1.4); }
+  const v = ac.createConvolver(); v.buffer = ir; return v; })(); }
+function studio() { if (master) return; const comp = ac.createDynamicsCompressor(), lim = ac.createDynamicsCompressor(), knob = (n, o) => { for (const k in o) n[k].value = o[k]; };
+  knob(comp, {threshold: -16, knee: 18, ratio: 2.5, attack: .012, release: .25}); knob(lim, {threshold: -3, knee: 0, ratio: 20, attack: .002, release: .1});
+  master = ac.createGain(); master.gain.value = loud(); comp.connect(master).connect(lim).connect(ac.destination); meter = ac.createAnalyser(); meter.fftSize = 1024; wave = new Float32Array(1024); lim.connect(meter); send = ac.createBiquadFilter(); send.type = 'highpass'; send.frequency.value = 160; dry = comp; }
+function stop() { asked++; $('play').textContent = 'Escuchar'; if (!play) return; clearInterval(play.iv); cancelAnimationFrame(play.raf); const g = play.gain; g.gain.setTargetAtTime(0, ac.currentTime, .04); setTimeout(() => g.disconnect(), 400); play = null; $('stage').classList.remove('on'); $('stage').style.setProperty('--lvl', 0); $('cursor').style.display = 'none'; if (score) { $('time').textContent = '0:00 / ' + mmss(total()); $('seek').value = 0; glow(); } }
+async function start(from = 0) { if (!score) return; stop(); const ticket = asked, I = INST[set.inst]; ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); studio();
+  $('play').textContent = 'Cargando…'; let bank; try { bank = await sounds(set.inst, (a, b) => { if (ticket === asked && b > 1) $('play').textContent = `Cargando ${a}/${b}`; }); } catch { if (ticket === asked) { $('play').textContent = 'Escuchar'; say('No se pudo cargar el sonido del instrumento. Volvé a intentarlo.'); } return; }
+  if (ticket !== asked) return;
+  const rv = hall(I.hall || 2), wet = ac.createGain(); if (hallNow) hallNow.forEach(n => n.disconnect()); send.disconnect(); wet.gain.value = I.wet; send.connect(rv); rv.connect(wet); wet.connect(dry); hallNow = [rv, wet];
+  const ens = set.mode === 'ens', L = score.L, st = Engine.STYLES[style()], by = new Map(); for (const e of Out.timeline(score, ens)) if (e.t >= from) { if (!by.has(e.t)) by.set(e.t, []); by.get(e.t).push(e); }
+  const ts = [...by.keys()].sort((a, b) => a - b), end = L.cols * (ens ? 1 : L.nsys), q = 30 / set.tempo, clk = Engine.clock(score, ens), dyn = Engine.dynamics(score), pedal = I.pedal && st && !st.dry, art = !pedal && st?.art || 1, gain = ac.createGain();
+  const t0 = ac.currentTime + .15, when = t => { t = Math.min(end, t); const i = Math.floor(t), f = t - i; return t0 + (clk[i] + (f ? (clk[i + 1] - clk[i]) * f : 0) - clk[from]) * q; };
+  gain.gain.value = (ens ? .75 : 1) * (I.loop ? 1.1 : 1.35); gain.connect(dry); gain.connect(send);
+  const rows = I.rows || [[set.inst]], seats = (I.pan || [0]).map(p => { const n = ac.createStereoPanner(); n.pan.value = p; n.connect(gain); return n; }), me = play = {gain}; let i = 0;
+  me.iv = setInterval(() => { while (i < ts.length && when(ts[i]) < ac.currentTime + .5) { const at = Math.max(ac.currentTime, when(ts[i])), m = new Map();
+      for (const e of by.get(ts[i])) { const row = e.s % rows.length, names = rows[row], N = e.midi.length, tr = e.trem && I.trem;
+        const put = (n, k, name) => { const key = n + name + row, o = m.get(key) || {n, name, row, c: 0, v: 0, off: 0}; o.c++; o.v = Math.max(o.v, I.flat ? .7 : Engine.velocity(score, dyn, e, e.s, k)); o.off = Math.max(o.off, pedal ? Math.ceil((e.t + e.len) / 8) * 8 : e.t + (tr ? e.len : Math.max(.45, e.len * art))); m.set(key, o); };
+        e.midi.forEach((n, k) => put(n, k, tr ? I.trem[row] : names[1] && (row === I.tuba ? k === N - 1 && N > 1 : k >= Math.ceil(N / 2)) ? names[1] : names[0]));
+        if (I.low && row === rows.length - 1) put(e.midi[N - 1] - 12, N - 1, I.low); }   // los contrabajos doblan el bajo a la octava
+      for (const o of m.values()) { const [smp, rate] = pick(bank[o.name], o.n, I.one ? 1 : o.v), t = at + Math.random() * .009, off = Math.max(t + .06, when(o.off)), hz = 440 * 2 ** ((o.n - 69) / 12);
+        const v = smp.g * o.v ** 1.7 * (I.level ? I.level[o.row] : 1) * Math.sqrt(o.c) / (ens || I.level ? Math.sqrt(1 + m.size * .2) : 1), g = ac.createGain(), f = ac.createBiquadFilter();
+        f.type = 'lowpass'; f.Q.value = .3; f.frequency.value = I.flat ? 15000 : Math.min(15500, (bank[o.name].length > 1 && !I.one ? 4500 : 2200) + 11000 * o.v * o.v + hz * 2);
+        for (const [cents, amp] of I.chorus ? [[-7, .72], [8, .72]] : [[0, 1]]) { const s = ac.createBufferSource(), a = ac.createGain(); s.buffer = smp.buf; s.playbackRate.value = rate * 2 ** (cents / 1200); a.gain.value = amp; if (smp.loop) { s.loop = true; [s.loopStart, s.loopEnd] = smp.loop; }
+          s.connect(a).connect(f); s.start(t, smp.off + (cents > 0 ? .02 : 0)); s.stop(off + I.rel * 7); s.onended = () => g.disconnect(); }
+        if (I.loop) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .035); } else g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, off, I.rel);
+        f.connect(g).connect(seats[Math.min(seats.length - 1, o.row)]); }
+      i++; } }, 60);
+  $('play').textContent = 'Detener'; $('stage').classList.add('on'); const cur = $('cursor'); cur.style.display = 'block'; let lastSys = -1;
+  const tick = () => { if (play !== me) return; const now = clk[from] + Math.max(0, (ac.currentTime - t0) / q); let p = me.p ?? from; while (p < end && clk[p + 1] <= now) p++; me.p = p; if (now > clk[end] + 5) return stop();
+    const pp = Math.min(end - 1, p), sys = ens ? 0 : Math.floor(pp / L.cols), k = $('sheet').clientWidth / L.pageW, y = (L.staffY(sys * L.group) - 1.8) * k;
+    cur.style.left = (L.cx[pp % L.cols] - .7) * k + 'px'; cur.style.width = 1.4 * k + 'px'; cur.style.top = y + 'px'; cur.style.height = (ens ? L.H : L.group * Engine.PITCH) * k + 'px'; $('time').textContent = mmss(Math.min(now, clk[end]) * q) + ' / ' + mmss(total()); if (!seeking) { $('seek').value = pp / end * 1000; $('seek').style.setProperty('--p', pp / end * 100 + '%'); }
+    meter.getFloatTimeDomainData(wave); let e = 0; for (const x of wave) e += x * x; level += (Math.min(1, Math.sqrt(e / wave.length) * 4) - level) * .18; $('stage').style.setProperty('--lvl', level.toFixed(3));   // la luz respira con el sonido
+    if (sys !== lastSys) { lastSys = sys; const v = $('view'); if (zoom && !ens && (y < v.scrollTop || y + 90 > v.scrollTop + v.clientHeight)) v.scrollTop = y - 40; }
+    me.raf = requestAnimationFrame(tick); }; tick(); }
+$('seek').oninput = () => seeking = true; $('seek').onchange = () => { seeking = false; if (score) { const L = score.L, bars = L.bars * (set.mode === 'ens' ? 1 : L.nsys); start(Math.min(bars - 1, Math.floor($('seek').value / 1000 * bars)) * 8); } };
+$('play').onclick = () => play || $('play').textContent.startsWith('Cargando') ? stop() : start();
+$('score').onclick = e => { if (!score) return; const L = score.L, r = $('score').getBoundingClientRect(), k = r.width / L.pageW, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, sys = Math.min(L.nsys - 1, Math.max(0, Math.floor((y - L.top) / (L.group * Engine.PITCH)))), bar = Math.min(L.bars - 1, Math.max(0, Math.floor((x - L.x0) / L.barW)));
+  start((set.mode === 'ens' ? 0 : sys * L.cols) + bar * 8); };
+
+// ---------- descargas ----------
+let dl = null; window.claude?.use?.('downloads').then(d => dl = d);
+const slug = () => (set.title || 'retrato').normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'retrato';
+document.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { if (!score) return; const x = b.dataset.x, m = meta(); let data, ext, type;
+  if (x === 'a3' || x === 'a4') { data = Out.pdf(ops, score.L, x.toUpperCase()); ext = 'pdf'; type = 'application/pdf'; }
+  else if (x === 'png') { const c = document.createElement('canvas'), L = score.L, k = Math.sqrt(15.5e6 / (L.pageW * L.pageH)); c.width = L.pageW * k; c.height = L.pageH * k; Out.canvas(c.getContext('2d'), ops, k, L); data = await new Promise(r => c.toBlob(r)); ext = 'png'; type = 'image/png'; }
+  else { data = Out.zip({[slug() + '.musicxml']: new TextEncoder().encode(Out.musicxml(score, m)), [slug() + '.mid']: Out.midi(score, m)}); ext = 'zip'; type = 'application/zip'; }
+  const blob = data instanceof Blob ? data : new Blob([data], {type}); name = slug() + '.' + ext;
+  try { if (dl) await dl.save({filename: name, data: blob});
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); }
+    say('Archivo listo: ' + name); } catch (e) { say(e.code === 'declined' ? 'Descarga cancelada.' : e.code === 'host_unavailable' ? 'Esta app no puede guardar archivos: abrí la página en un navegador.' : 'No se pudo guardar el archivo. Volvé a intentarlo.'); } });
+load(SAMPLES.igea, NAMES.igea).then(() => setTimeout(() => sounds(set.inst).catch(() => {}), 1500));
+}
