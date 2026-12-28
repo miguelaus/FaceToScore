@@ -41,16 +41,26 @@ const Film = (() => {
   const ok = async (E, c) => { try { return !!E && (await E.isConfigSupported(c)).supported; } catch { return false; } };
   const lib = V => self.Mp4Muxer ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'mp4.js' + V; s.onload = () => y(); s.onerror = () => { s.remove(); n(Error('red')); }; document.head.append(s); });
 
+  // Sonido codificado. Algunas versiones de Safari describen mal el AAC y el video sale mudo: la descripción (AAC-LC, 48 kHz, estéreo) la escribimos acá.
+  const ASC = new Uint8Array([0x11, 0x90]);
+  async function sing(S, audio) { const out = []; let bad = null; const ae = new AudioEncoder({error: e => bad ??= e, output: (c, m) => { let d = new Uint8Array(c.byteLength); c.copyTo(d); if (audio.codec !== 'opus' && d[0] === 255 && (d[1] & 0xF6) === 0xF0) d = d.slice(d[1] & 1 ? 7 : 9);   // sin encabezado ADTS
+      let cfg = m?.decoderConfig; if (audio.codec !== 'opus') cfg = {codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, description: ASC}; out.push([d, c.type, c.timestamp, c.duration ?? 1024 / 48000 * 1e6, out.length ? undefined : {decoderConfig: cfg}]); }}), n = 4800;
+    try { ae.configure(audio); for (let i = 0; i < S.length; i += n) { const m = Math.min(n, S.length - i), d = new Float32Array(m * 2); d.set(S.getChannelData(0).subarray(i, i + m)); d.set(S.getChannelData(1).subarray(i, i + m), m); const a = new AudioData({format: 'f32-planar', sampleRate: 48000, numberOfFrames: m, numberOfChannels: 2, timestamp: Math.round(i / 48000 * 1e6), data: d}); ae.encode(a); a.close(); }
+      await ae.flush(); if (bad) throw bad; return out; } finally { if (ae.state !== 'closed') ae.close(); } }
+  const loud = b => { let e = 0, n = 0; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i += 7) { e += d[i] * d[i]; n++; } } return Math.sqrt(e / Math.max(1, n)); };
+  // Prueba: arma un archivo sólo de audio, lo abre y comprueba que suene. true, false, o null si este navegador no puede comprobarlo
+  async function heard(parts, S) { try { const {Muxer, ArrayBufferTarget} = Mp4Muxer, target = new ArrayBufferTarget(), m = new Muxer({target, fastStart: 'in-memory', firstTimestampBehavior: 'offset', audio: {codec: 'aac', numberOfChannels: 2, sampleRate: 48000}}); for (const p of parts) m.addAudioChunkRaw(...p); m.finalize();
+      const b = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(target.buffer); return loud(b) > loud(S) * .3; } catch (e) { console.warn('comprobación de audio', e); return null; } }
+
   // Cuadro por cuadro: sin saltos y sin esperar lo que dura el video
-  async function encode(o, P, video, audio) { await lib(o.V); const [W, H] = o.size, {Muxer, ArrayBufferTarget} = Mp4Muxer, target = new ArrayBufferTarget(); let bad = null; const err = e => bad ??= e;
+  async function encode(o, P, video, audio, parts) { const [W, H] = o.size, {Muxer, ArrayBufferTarget} = Mp4Muxer, target = new ArrayBufferTarget(); let bad = null; const err = e => bad ??= e;
     const mux = new Muxer({target, fastStart: 'in-memory', firstTimestampBehavior: 'offset', video: {codec: 'avc', width: W, height: H, frameRate: FPS}, audio: {codec: audio.codec === 'opus' ? 'opus' : 'aac', numberOfChannels: 2, sampleRate: 48000}});
-    const ve = new VideoEncoder({output: (c, m) => mux.addVideoChunk(c, m), error: err}), ae = new AudioEncoder({output: (c, m) => mux.addAudioChunk(c, m), error: err});
-    try { ve.configure(video); ae.configure(audio); const S = o.sound, n = 4800;
-      for (let i = 0; i < S.length; i += n) { const m = Math.min(n, S.length - i), d = new Float32Array(m * 2); d.set(S.getChannelData(0).subarray(i, i + m)); d.set(S.getChannelData(1).subarray(i, i + m), m); const a = new AudioData({format: 'f32-planar', sampleRate: 48000, numberOfFrames: m, numberOfChannels: 2, timestamp: Math.round(i / 48000 * 1e6), data: d}); ae.encode(a); a.close(); }
+    const ve = new VideoEncoder({output: (c, m) => mux.addVideoChunk(c, m), error: err});
+    try { ve.configure(video); for (const p of parts) mux.addAudioChunkRaw(...p);
       let rest = performance.now(); for (let f = 0; f < P.N; f++) { if (bad) throw bad; o.signal.throwIfAborted(); P.frame(f); const v = new VideoFrame(P.cv, {timestamp: Math.round(f / FPS * 1e6), duration: Math.round(1e6 / FPS)}); ve.encode(v, {keyFrame: f % 60 === 0}); v.close();
         while (ve.encodeQueueSize > 4 && !bad) await new Promise(r => setTimeout(r, 4)); if (performance.now() - rest > 40) { o.tick(f / P.N); await new Promise(r => setTimeout(r)); rest = performance.now(); } }
-      await ve.flush(); await ae.flush(); if (bad) throw bad; mux.finalize(); return {blob: new Blob([target.buffer], {type: 'video/mp4'}), ext: 'mp4'}; }
-    finally { for (const e of [ve, ae]) if (e.state !== 'closed') e.close(); } }
+      await ve.flush(); if (bad) throw bad; mux.finalize(); return {blob: new Blob([target.buffer], {type: 'video/mp4'}), ext: 'mp4'}; }
+    finally { if (ve.state !== 'closed') ve.close(); } }
 
   // Navegadores sin codificador de audio (Safari anteriores a 26): se graba en tiempo real
   async function record(o, P, type) { const {ac, sound, secs, signal} = o; P.frame(0); const st = P.cv.captureStream(FPS), to = ac.createMediaStreamDestination(), src = ac.createBufferSource(), parts = []; src.buffer = sound; src.connect(to); await ac.resume();
@@ -63,10 +73,11 @@ const Film = (() => {
   async function make(o) { await document.fonts?.load('200 80px Inter').catch(() => {}); const P = painter(o), [W, H] = o.size; P.frame(P.N - 1); const poster = P.cv.toDataURL('image/jpeg', .8); let video = null;
     for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = {codec, width: W, height: H, framerate: FPS, bitrate: W === H ? 7e6 : 10e6, avc: {format: 'avc'}}; if (await ok(self.VideoEncoder, c)) { video = c; break; } }
     const snd = codec => ({codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 192000}), aac = await ok(self.AudioEncoder, snd('mp4a.40.2')), rec = t => !!self.MediaRecorder && MediaRecorder.isTypeSupported(t);
-    if (video && aac && o.force !== 'rec') return {...await encode(o, P, video, snd('mp4a.40.2')), poster};
-    if (rec('video/mp4;codecs=avc1,mp4a.40.2') || (rec('video/mp4') && !rec('video/webm'))) return {...await record(o, P, 'video/mp4'), poster};
-    if (video && o.force !== 'rec' && await ok(self.AudioEncoder, snd('opus'))) return {...await encode(o, P, video, snd('opus')), poster};
+    const recMp4 = rec('video/mp4;codecs=avc1,mp4a.40.2') || (rec('video/mp4') && !rec('video/webm')), film = async codec => { await lib(o.V); const a = snd(codec), parts = await sing(o.sound, a); return [parts, a]; };
+    if (video && aac) { let ready = null; try { ready = await film('mp4a.40.2'); const fine = await heard(ready[0], o.sound); if (fine === false || (fine === null && recMp4)) ready = null; } catch (e) { if (e.message === 'red') throw e; console.warn(e); ready = null; } o.signal.throwIfAborted(); if (ready) return {...await encode(o, P, video, ready[1], ready[0]), poster}; }
+    if (recMp4) return {...await record(o, P, 'video/mp4'), poster};
+    if (video && await ok(self.AudioEncoder, snd('opus'))) { const [parts, a] = await film('opus'); return {...await encode(o, P, video, a, parts), poster}; }
     const w = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(rec); if (w) return {...await record(o, P, w), poster};
     throw Error('sin-video'); }
-  return {make, painter, FPS};
+  return {make, painter, loud, FPS};
 })();

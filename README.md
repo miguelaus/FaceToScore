@@ -20,7 +20,7 @@ Después, abrir <http://localhost:8000>. También funciona en GitHub Pages: *Set
 - El tempo y los matices siguen al retrato: la obra se anima donde el dibujo se carga y se calma donde se abre. Los cambios están escritos en la partitura, el MusicXML y el MIDI.
 - «Compases vacíos» permite dejarlos en silencio o sostenerlos con notas largas que continúan la melodía y el bajo.
 - Exporta un video (MP4, vertical, cuadrado u horizontal; 15, 30 o 60 segundos) que sigue las notas y se aleja hasta mostrar el rostro. Se crea en el dispositivo.
-- Escribe música con armonía, melodía, matices y pulso, en quince géneros: chacona, barroco, romántico, impresionista, minimalista, tango, jazz, swing, rock, pop, balada, bossa nova, flamenco, infantil y ambient. También hay una opción «solo la imagen».
+- Escribe música con armonía, melodía, matices y pulso, en quince géneros: chacona, barroco, romántico, impresionista, minimalista, tango, jazz, swing, rock, pop, balada, bossa nova, flamenco, infantil y ambient. Cada género se puede combinar con uno de doce caracteres (nostálgico, heroico, sereno…). También hay una opción «solo la imagen».
 - La voz superior sigue una melodía de frases de cuatro compases, con motivos que vuelven. El control «Melodía» regula cuánto pesa frente al dibujo.
 - Suma, con dosis regulable, dominantes secundarios, intercambio modal, sustitución tritonal, retardos, tonicizaciones, modulación métrica, polirritmia, armonía cuartal, politonalidad y pasajes de doce sonidos.
 - Doce formaciones: piano, clavecín, órgano, piano eléctrico, arpa, dos guitarras, marimba, dos violines, cuarteto de cuerdas, orquesta de cuerdas, orquesta sinfónica y coro.

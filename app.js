@@ -1,5 +1,5 @@
 /* Rostro en clave: interfaz, sonido y descargas. */
-const BUILD = '17', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
+const BUILD = '18', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
 // Si el navegador guardó una página de otra versión, la vuelve a pedir una sola vez.
 if (document.documentElement.dataset.v !== BUILD && !new URLSearchParams(location.search).has('v')) location.replace(location.pathname + '?v=' + BUILD);
 else {
@@ -27,7 +27,7 @@ const INST = {
     solo: 'para orquesta sinfónica', ens: k => `para ${k} orquestas sinfónicas`, note: 'Ocho secciones por sistema: maderas, metales y cuerdas. Vientos hasta 4 notas por sección y cuerdas hasta 5. Está escrita en do, sin transportar.'},
   coro: {n: 'Coro mixto', p: 'Coro', g: 'Grandes conjuntos', max: 4, narrow: 1, loop: 1, chorus: 1, prog: 52, rel: .25, wet: .5, hall: 3.6, solo: 'para coro mixto, sin texto', ens: k => `para ${k} coros mixtos, sin texto`, note: 'Cada nota del acorde la canta un grupo: mujeres arriba, hombres abajo. Se canta con «ah».'}};
 // género: nombre, tempo inicial, descripción (el ritmo y la armonía de cada uno están en engine.js)
-const GENRES = [['Música de concierto', {chacona: ['Chacona', 66, 'Variaciones sobre un mismo bajo. Elegí también su carácter.'], barroco: ['Preludio barroco', 84, 'Corcheas parejas y círculo de quintas.'], romantico: ['Nocturno romántico', 60, 'Mucho rubato y bajo constante.'], impresionista: ['Impresionista', 58, 'Acordes con sextas y novenas, casi sin pulso.'], minimalista: ['Minimalista', 104, 'Pulso fijo y armonía que cambia despacio.']}],
+const GENRES = [['Música de concierto', {chacona: ['Chacona', 66, 'Variaciones sobre un mismo bajo.'], barroco: ['Preludio barroco', 84, 'Corcheas parejas y círculo de quintas.'], romantico: ['Nocturno romántico', 60, 'Mucho rubato y bajo constante.'], impresionista: ['Impresionista', 58, 'Acordes con sextas y novenas, casi sin pulso.'], minimalista: ['Minimalista', 104, 'Pulso fijo y armonía que cambia despacio.']}],
   ['Música popular', {tango: ['Tango', 104, 'Acentos en 3+3+2 y notas cortas.'], jazz: ['Jazz', 92, 'Swing, acordes con séptimas y novenas, bajo en negras.'], swing: ['Swing', 124, 'Bajo caminante, corcheas atresilladas y melodía con empuje.'], rock: ['Rock', 118, 'Acentos en 2 y 4, acordes abiertos y bajo firme.'], pop: ['Pop', 104, 'Cuatro acordes, síncopa suave y una melodía que se repite.'], balada: ['Balada', 66, 'Melodía larga sobre un acompañamiento que fluye.'], bossa: ['Bossa nova', 104, 'Síncopas suaves sobre un bajo regular.'], flamenco: ['Aire flamenco', 92, 'Cadencia andaluza con acentos fuertes.'], infantil: ['Música infantil', 104, 'Melodía sencilla por grados cercanos y acordes básicos, sin alteraciones.']}],
   ['Contemporánea', {ambient: ['Ambient', 48, 'Notas largas y armonía suspendida.'], libre: ['Solo la imagen', 66, 'Sin guía armónica: las notas salen únicamente de la foto.']}]];
 // carácter de la chacona: nombre y tempo inicial
@@ -35,7 +35,7 @@ const MOODS = {nostalgico: ['Nostálgico', 66], melancolico: ['Melancólico', 54
 // recursos armónicos: qué incluye cada nivel (los nombres y las reglas están en engine.js)
 const LEVELS = {no: [], sutil: ['dominantes', 'prestamo', 'retardos'], marcado: ['dominantes', 'prestamo', 'retardos', 'tritono', 'tonicizacion', 'polirritmia'], experimental: Object.keys(Engine.RESOURCES)};
 const RES = [['Sin cambiar de tonalidad', ['dominantes', 'prestamo', 'tritono', 'retardos']], ['Cambios de centro o de pulso', ['tonicizacion', 'metrica', 'polirritmia']], ['Fuera del sistema tonal', ['cuartal', 'politonal', 'atonal']]];
-const genreOf = k => GENRES.map(g => g[1][k]).find(Boolean), style = () => set.genre === 'chacona' ? set.style : set.genre;
+const genreOf = k => GENRES.map(g => g[1][k]).find(Boolean), style = () => set.genre === 'chacona' ? set.style : set.genre === 'libre' || set.style === 'propio' ? set.genre : set.genre + '+' + set.style;
 const DEF = {inst: 'piano', genre: 'chacona', vol: 80, melody: 65, color: 'sutil', staves: 40, ink: 58, contrast: 70, detail: 70, isolate: 30, cutaway: false, invert: false, mode: 'solo', fill: 'no', style: 'nostalgico', music: 40, hand: '5,8', fifths: -5, tempo: 66, title: 'Retrato', author: ''};
 const touch = matchMedia('(pointer:coarse)').matches, narrow = matchMedia('(max-width:759px)');
 let saved = {}; try { saved = JSON.parse(localStorage.getItem('rostro-en-clave') || '{}'); } catch {}
@@ -45,18 +45,22 @@ let auto = saved.auto ?? true;   // el tempo lo propone la obra hasta que la per
 const groups = (sel, list) => sel.replaceChildren(...list.map(([label, items]) => { const g = document.createElement('optgroup'); g.label = label; g.append(...items.map(([v, n]) => new Option(n, v))); return g; }));
 groups($('inst'), [...new Set(Object.values(INST).map(v => v.g))].map(g => [g, Object.entries(INST).filter(e => e[1].g === g).map(([k, v]) => [k, v.n])]));
 groups($('genre'), GENRES.map(([n, o]) => [n, Object.entries(o).map(([k, v]) => [k, v[0]])]));
-$('style').replaceChildren(...Object.entries(MOODS).map(([k, v]) => new Option(v[0], k))); if (!MOODS[set.style]) set.style = 'nostalgico';
+$('style').replaceChildren(new Option('El del género', 'propio'), ...Object.entries(MOODS).map(([k, v]) => new Option(v[0], k))); if (!MOODS[set.style] && set.style !== 'propio' && set.style !== 'libre') set.style = 'nostalgico';
 // detalle: pentagramas por página y compases que entran en cada línea
 const sizes = f => { const o = [24, 32, 40, 48].map(n => [n, `${Engine.layout({staves: n, fifths: f}).bars} compases, ${n} pentagramas`]), s = $('staves'); if (!s.options.length) s.replaceChildren(...o.map(([n, x]) => new Option(x, n))); else o.forEach(([, x], i) => { if (s.options[i].text !== x) s.options[i].text = x; }); };
 sizes(set.fifths);
 if (!INST[set.inst]) set.inst = 'piano'; if (set.style === 'libre') { set.style = 'nostalgico'; set.genre = 'libre'; } if (!genreOf(set.genre)) set.genre = 'chacona';
+// el carácter va con todos los géneros; la chacona siempre lleva uno y «Solo la imagen», ninguno
+if (set.genre !== 'chacona' && !saved.moods) set.style = 'propio'; let lastMood = MOODS[set.style] ? set.style : 'nostalgico';
+const moods = () => { const g = $('genre').value, s = $('style'), own = s.options[0]; own.hidden = own.disabled = g === 'chacona'; own.text = g === 'libre' ? 'No se aplica' : 'El del género'; s.disabled = g === 'libre'; if (g === 'chacona' && !MOODS[s.value]) s.value = lastMood; if (g === 'libre') s.value = 'propio'; };
 $('res').replaceChildren(...RES.map(([n, ks]) => { const f = document.createElement('fieldset'), l = document.createElement('legend'); l.textContent = n; f.append(l, ...ks.map(k => { const a = document.createElement('label'), i = document.createElement('input'); a.className = 'k'; i.type = 'checkbox'; i.id = 'r-' + k; a.append(i, Engine.RESOURCES[k]); return a; })); return f; }));
 const chosen = () => Object.keys(Engine.RESOURCES).filter(k => $('r-' + k).checked), mark = list => Object.keys(Engine.RESOURCES).forEach(k => $('r-' + k).checked = list.includes(k));
 mark(LEVELS[set.color] || saved.mine || LEVELS.sutil);
 for (const k in DEF) { const e = $(k); if (e.type === 'checkbox') e.checked = !!set[k]; else e.value = set[k]; }
+moods();
 const read = () => { for (const k in DEF) { const e = $(k); set[k] = e.type === 'checkbox' ? e.checked : typeof DEF[k] === 'number' ? +e.value : e.value; }
-  for (const k of ['ink', 'contrast', 'detail', 'isolate', 'tempo', 'music', 'melody']) $(k + '-o').textContent = set[k]; $('inst-note').textContent = INST[set.inst].note; $('genre-note').textContent = genreOf(set.genre)[2]; $('mood').hidden = set.genre !== 'chacona'; $('mel').hidden = set.genre === 'libre'; $('mus').hidden = set.genre === 'libre'; $('color-box').hidden = $('res-box').hidden = set.genre === 'libre'; queueMicrotask(glow); sizes(set.fifths); $('zoom-o').textContent = Math.round(crop.z * 100) + ' %';
-  try { localStorage.setItem('rostro-en-clave', JSON.stringify({...set, auto, mine: chosen()})); } catch {} };
+  for (const k of ['ink', 'contrast', 'detail', 'isolate', 'tempo', 'music', 'melody']) $(k + '-o').textContent = set[k]; $('inst-note').textContent = INST[set.inst].note; $('genre-note').textContent = genreOf(set.genre)[2]; $('mel').hidden = set.genre === 'libre'; $('mus').hidden = set.genre === 'libre'; $('color-box').hidden = $('res-box').hidden = set.genre === 'libre'; queueMicrotask(glow); sizes(set.fifths); $('zoom-o').textContent = Math.round(crop.z * 100) + ' %';
+  try { localStorage.setItem('rostro-en-clave', JSON.stringify({...set, auto, moods: 1, mine: chosen()})); } catch {} };
 // luz: cada barra lleva encendido el tramo recorrido
 const glow = () => document.querySelectorAll('input[type=range]').forEach(e => e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min) * 100 + '%'));
 addEventListener('input', glow);
@@ -182,11 +186,12 @@ async function make(show = false) { if (!img) return; dirty = false; clearTimeou
     image: {isolate: set.isolate / 100, local: set.detail / 100, detail: set.detail / 100, contrast: set.contrast / 100, bright: 1 - set.ink / 100, invert: set.invert, alpha}});
   if (id !== job) return; $('busy').style.display = 'none'; score = sc; if (auto) { $('tempo').value = Math.round(baseTempo() * Engine.mood(sc)); } retitle(); facts(); if (own) count('partitura', 'Partitura creada con foto propia');
   if (view() === 'making') { Espera.set(1); const wait = Math.max(0, 2200 - performance.now() + born); await new Promise(r => setTimeout(r, wait + 700)); if (id !== job) return; go('result'); setTimeout(() => { if (view() !== 'making') Espera.stop(); }, 700); } }
-const meta = () => { const I = INST[set.inst], st = Engine.STYLES[style()], ens = set.mode === 'ens', form = st ? st.name || 'Chacona ' + MOODS[set.style][0].toLowerCase().replace(/o$/, 'a').replace(/ón$/, 'ona') : 'Retrato sonoro';
+const meta = () => { const I = INST[set.inst], st = Engine.STYLES[style()], ens = set.mode === 'ens', mood = MOODS[set.style]?.[0].toLowerCase(), name = st?.name || 'Chacona', form = !st ? 'Retrato sonoro' : name + (!mood ? '' : ' ' + (/^(Chacona|Canción|Bossa|Balada|Imagen)/.test(name) ? mood.replace(/o$/, 'a').replace(/ón$/, 'ona') : mood));
   return {title: set.title || 'Retrato', author: set.author, tempo: set.tempo, ensemble: ens, subtitle: form + ' ' + (ens ? I.ens(Engine.layout(lay()).nsys) : I.solo), word: st ? st.word || 'espressivo' : '',
     part: I.p || I.n, parts: I.parts, abbr: I.abbr, program: I.prog, programs: I.progs, pedal: !!(['piano', 'rhodes'].includes(set.inst) && st && !st.dry), flat: !!I.flat,
     footer: ens ? 'Todos leen la página a la vez, de izquierda a derecha.' : 'Se lee como cualquier partitura: de izquierda a derecha y de arriba hacia abajo.'}; };
-const baseTempo = () => set.genre === 'chacona' ? MOODS[set.style][1] : genreOf(set.genre)[1];
+// el carácter también mueve el tempo de cada género: solemne lo frena, juguetón lo empuja
+const baseTempo = () => { const g = $('genre').value, m = MOODS[$('style').value]; return g === 'chacona' ? m[1] : Math.round(genreOf(g)[1] * (m && g !== 'libre' ? Math.sqrt(m[1] / 72) : 1)); };
 function retitle() { if (!score) return; read(); if (score.fill !== set.fill) { Engine.sustain(score, set.fill === 'si'); score.fill = set.fill; } score.opt.tempo = set.tempo; score.opt.melody = set.melody / 100; ops = Engine.draw(score, meta()); paint(); }
 
 // ---------- pantalla ----------
@@ -218,8 +223,8 @@ document.addEventListener('fullscreenchange', () => { zoom = 0; $('room').textCo
 $('back').onclick = () => { stop(); go('compose'); };
 $('create').onclick = () => { if (narrow.matches && !dirty && score) return go('result'); make(true); };
 const any = a => a[Math.floor(Math.random() * a.length)];
-$('luck').onclick = () => { auto = true; $('inst').value = any(Object.keys(INST)); $('genre').value = any(GENRES.flatMap(g => Object.keys(g[1])).filter(k => k !== 'libre')); $('style').value = any(Object.keys(MOODS)); $('fifths').value = any([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4]);
-  $('tempo').value = $('genre').value === 'chacona' ? MOODS[$('style').value][1] : genreOf($('genre').value)[1]; make(true); };
+$('luck').onclick = () => { auto = true; $('inst').value = any(Object.keys(INST)); $('genre').value = any(GENRES.flatMap(g => Object.keys(g[1])).filter(k => k !== 'libre')); $('style').value = any(Object.keys(MOODS)); if ($('genre').value !== 'chacona' && Math.random() < .4) $('style').value = 'propio'; moods(); $('fifths').value = any([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4]);
+  $('tempo').value = baseTempo(); make(true); };
 $('open-obra').onclick = () => { $('saved').textContent = ''; $('obra').showModal(); }; $('obra').onclick = e => { if (e.target === $('obra')) $('obra').close(); };
 narrow.addEventListener('change', () => { if (!narrow.matches && view() === 'compose') go('result'); });
 if (narrow.matches) go('compose');
@@ -237,10 +242,10 @@ function facts() { if (!score) return; const r = Engine.report(score), ok = !r.b
     w.textContent = (ens ? '' : `sistema ${y + 1}, `) + `compás ${c + 1}` + (l.length > 1 ? ` · ${l.length} veces` : ''); b.append(n, w); b.setAttribute('aria-label', `Escuchar ${n.textContent}, ${w.textContent}`); w.textContent = (ens ? '' : `sist. ${y + 1}, `) + `c. ${c + 1}` + (l.length > 1 ? ` · ${l.length}×` : ''); b.onclick = () => { $('obra').close(); start((ens ? 0 : y * score.L.cols) + Math.max(0, c - 1) * 8); }; return b; }));
   $('time').textContent = '0:00 / ' + mmss(total()); $('seek').value = 0; say(warn + (warn ? '' : 'Lista. Tocá cualquier compás para escuchar desde ahí.')); }
 
-$('genre').addEventListener('input', () => { auto = true; $('tempo').value = $('genre').value === 'chacona' ? MOODS[set.style][1] : genreOf($('genre').value)[1]; stop(); });
+$('genre').addEventListener('input', () => { auto = true; if (set.genre === 'chacona') { lastMood = set.style; $('style').value = 'propio'; } moods(); $('tempo').value = baseTempo(); stop(); });
 $('color').addEventListener('input', () => { const v = $('color').value; if (LEVELS[v]) mark(LEVELS[v]); else $('res-box').open = true; later(); });
 $('res').addEventListener('change', () => { const c = chosen().sort().join(); $('color').value = Object.keys(LEVELS).find(k => [...LEVELS[k]].sort().join() === c) || 'propio'; later(); });
-$('style').addEventListener('input', () => { auto = true; $('tempo').value = MOODS[$('style').value][1]; stop(); });
+$('style').addEventListener('input', () => { auto = true; $('tempo').value = baseTempo(); stop(); });
 for (const k of ['staves', 'ink', 'contrast', 'detail', 'isolate', 'cutaway', 'invert', 'hand', 'fifths', 'style', 'genre', 'music', 'melody', 'mode', 'inst']) $(k).addEventListener('input', () => { read(); if (k === 'staves' || k === 'fifths') preview(); later(); });
 $('mode').addEventListener('input', stop); $('vol').addEventListener('input', () => { read(); if (master) master.gain.setTargetAtTime(loud(), ac.currentTime, .03); }); $('inst').addEventListener('input', () => { stop(); sounds(set.inst).catch(() => {}); });
 $('tempo').addEventListener('input', () => { auto = false; });
@@ -343,11 +348,13 @@ async function keep(blob, name, out) {
       let from = 0, top = -1e9; for (let a = 0; a < end; a += 8) { let b = a, h = 0, g = 0, gap = 0, hole = 0; while (b < end && clk[b] - clk[a] < room0) { h += hit[b]; g += sing[b]; gap = hit[b] ? 0 : gap + 1; hole = Math.max(hole, gap); b++; } if (a && clk[b] - clk[a] < room0 - .01) break;
         const n = b - a, mid = (a + n / 2) / L.cols, v = h / n + .5 * g / n - .04 * Math.min(12, Math.max(0, hole - 2)) - (ens ? 0 : .5 * Math.abs(mid / L.nsys - .45)) - .15 * Math.abs((a % L.cols + n / 2) / L.cols - .5) - (n < L.cols && a % L.cols + n > L.cols ? .15 : 0); if (v > top) { top = v; from = a; } }
       const bank = await sounds(set.inst); live(); bar(.03);
-      const sr = 48000, off = new OfflineAudioContext(2, Math.ceil(secs * sr), sr), r = rig(off, .9), rv = room(off, I.hall || 2), wet = off.createGain(); wet.gain.value = I.wet; r.send.connect(rv); rv.connect(wet); wet.connect(r.dry);
-      const b = band(off, bank, from, r.dry, r.send, .35), last = secs - out + .1, ts = b.ts.filter(t => b.when(t) < last); let i = 0; const upTo = s => { while (i < ts.length && b.when(ts[i]) < s) b.strike(ts[i++]); };
+      const sr = 48000, last = secs - out + .1, render = async whole => { const off = new OfflineAudioContext(2, Math.ceil(secs * sr), sr), r = rig(off, .9), rv = room(off, I.hall || 2), wet = off.createGain(); wet.gain.value = I.wet; r.send.connect(rv); rv.connect(wet); wet.connect(r.dry);
+      const b = band(off, bank, from, r.dry, r.send, .35), ts = b.ts.filter(t => b.when(t) < last); let i = 0; const upTo = s => { while (i < ts.length && b.when(ts[i]) < s) b.strike(ts[i++]); };
       r.master.gain.setValueAtTime(.9, secs - 1.3); r.master.gain.linearRampToValueAtTime(0, secs - .05);
-      if (off.suspend) { upTo(3); for (let s = 2; s < secs - 1; s += 2) off.suspend(s).then(() => { upTo(s + 3); bar(.03 + .12 * s / secs); off.resume(); }); } else upTo(1e9);
-      const sound = await off.startRendering(); live(); bar(.15, 'Filmando la partitura…');
+      if (off.suspend && !whole) { upTo(3); for (let s = 2; s < secs - 1; s += 2) off.suspend(s).then(() => { upTo(s + 3); bar(.03 + .12 * s / secs); off.resume(); }); } else upTo(1e9);
+      return off.startRendering(); };
+      let sound = await render(false); live(); if (Film.loud(sound) < 1e-4) { sound = await render(true); live(); }   // si salió mudo, otra vez sin pausas
+      bar(.15, 'Filmando la partitura…');
       let photo = null; if ($('v-photo').checked) { photo = document.createElement('canvas'); photo.width = 1100; photo.height = Math.round(1100 * L.H / L.W); const x = photo.getContext('2d'); drawPhoto(x, photo.width, photo.height); const m = x.getImageData(0, 0, photo.width, photo.height), p = m.data; for (let k = 0; k < p.length; k += 4) p[k] = p[k + 1] = p[k + 2] = p[k] * .3 + p[k + 1] * .59 + p[k + 2] * .11; x.putImageData(m, 0, 0); }
       const at = s => { const v = Math.max(0, s - .35) / q + clk[from]; let p = from; while (p < end - 1 && clk[p + 1] <= v) p++; return [p, Math.min(1, (v - clk[p]) / (clk[p + 1] - clk[p]))]; };
       const res = await Film.make({ops, L, ens, at, secs, last, sound, photo, ac, V, size: {v: [1080, 1920], c: [1080, 1080], h: [1920, 1080]}[opt('v-size')], title: meta().title, sub: meta().subtitle, signal: me.signal, tick: p => bar(.15 + .85 * p)});

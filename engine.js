@@ -132,7 +132,7 @@ const Engine = (() => {
 
   // ---------- música ----------
   // Chacona: cada sistema es una variación sobre el mismo bajo (grados 0..6). B aparece en el tercio central.
-  const STYLES = {
+  const BASE = {
     nostalgico: {A: [5, 3, 0, 4, 5, 3, 1, 4], B: [3, 0, 1, 5, 3, 0, 4, 4], end: [1, 4, 5]},
     luminoso:   {A: [0, 4, 5, 2, 3, 0, 3, 4], B: [5, 2, 3, 0, 1, 5, 3, 4], end: [3, 4, 0]},
     sereno:     {A: [0, 3, 0, 3, 5, 3, 1, 4], B: [3, 5, 3, 0, 1, 3, 0, 4], end: [3, 1, 0]},
@@ -162,6 +162,13 @@ const Engine = (() => {
     balada: {name: 'Balada', word: 'cantabile, con sentimiento', A: [0, 4, 5, 2, 3, 0, 1, 4], B: [5, 2, 3, 0, 1, 5, 3, 4], end: [3, 4, 0], meter: [[0, .8, .3, .6, .05, .8, .3, .5], [0, .1, .05, .1, 0, .1, .05, .1]], accent: [1.15, .8, .95, .85, 1.05, .8, .95, .85], rub: 1.3},
     infantil: {name: 'Canción infantil', firm: 1.15, word: 'sencillo y alegre', plain: 1, A: [0, 0, 4, 0, 3, 0, 4, 0], B: [3, 0, 4, 0, 3, 0, 4, 4], end: [4, 4, 0], tone: [0, .9, 0, 1, 0, .9, .8], meter: [[0, .55, 0, .55, 0, .55, 0, .55], [0, .8, .4, .8, .05, .8, .4, .8]], accent: [1.2, .8, 1, .8, 1.1, .8, 1, .8], rub: .3, art: .8, dry: 1},
     ambient: {name: 'Paisaje ambient', word: 'lontano, senza misura', A: [3, 3, 0, 0, 5, 5, 3, 3], B: [1, 1, 3, 3, 0, 0, 4, 4], end: [3, 3, 0], tone: [0, .1, 0, .6, 0, .15, .1], meter: [[0, .9, .6, .9, .2, .9, .6, .9], [0, 1, 1, 1, .3, 1, 1, 1]], accent: [1, .8, .8, .8, .9, .8, .8, .8], rub: 1.2}};
+  // Carácter aplicado a un género («rock+melancolico»): conserva su ritmo y tiñe armonía, fuerza, articulación y respiración.
+  // key: lleva los acordes hacia el modo mayor (1) o menor (-1); force: matiz; hit: cuánto marcan los acentos
+  const TINT = {nostalgico: {word: 'nostalgico', key: -1, force: -.3, rub: 1.3}, melancolico: {word: 'mesto', key: -1, force: -.8, rub: 1.5, hit: .8}, tierno: {word: 'dolce', force: -.8, rub: 1.4, hit: .7}, sereno: {word: 'sereno', key: 1, force: -.9, rub: 1.1, hit: .5}, onirico: {word: 'sognando', force: -.9, rub: 1.7, hit: .4},
+    luminoso: {word: 'luminoso', key: 1, force: .2}, jugueton: {word: 'giocoso', key: 1, hit: 1.4, art: .72}, heroico: {word: 'risoluto', key: 1, force: 1.1, hit: 1.35}, solemne: {word: 'maestoso', force: .6, rub: 1.1, hit: 1.15}, dramatico: {word: 'agitato', key: -1, force: 1, rub: 1.2, hit: 1.5}, inquieto: {word: 'inquieto', key: -1, force: .1, hit: 1.3, art: .85}, misterioso: {word: 'misterioso', key: -1, force: -1.2, rub: 1.3, hit: .8}};
+  const STYLES = new Proxy(BASE, {get(o, k) { if (typeof k !== 'string' || k in o || !k.includes('+')) return o[k]; const [g, m] = k.split('+'), s = o[g], n = TINT[m]; if (!s || !n) return s;
+    const map = g === 'flamenco' || !n.key ? {} : n.key < 0 ? {0: 5, 3: 1, 4: 2} : {5: 0, 1: 3, 2: 4}, go = a => a.map(d => map[d] ?? d);
+    return o[k] = {...s, A: go(s.A), B: go(s.B), end: go(s.end), word: s.word + ', ' + n.word, force: n.force || 0, rub: (s.rub ?? 1) * (n.rub || 1) + (n.rub > 1 ? .2 : 0), ...(s.accent ? {accent: s.accent.map(a => a ** (n.hit || 1))} : {}), ...(n.art ? {art: (s.art ?? 1) * n.art} : {})}; }});
   function harmony(sys, nsys, bar, bars, opt) {  // grado de la fundamental de cada compás
     const st = STYLES[opt.style]; if (!st) return null;
     if (bar >= bars - 3) return st.end[bar - bars + 3];
@@ -396,7 +403,7 @@ const Engine = (() => {
   const kept = new WeakMap(), keep = (sc, k, f) => { let m = kept.get(sc.grid); if (!m) kept.set(sc.grid, m = {}); return m[k] ??= f(); };   // se recalcula sólo si cambian las notas
   const shape = (sc, ensemble) => keep(sc, 'shape' + !!ensemble, () => { const {L} = sc, grid = notes(sc), st = STYLES[sc.opt.style], per = ensemble ? 40 : L.cols, N = ensemble ? Math.ceil(L.cols / 40) : L.nsys, w = [];
     for (let u = 0; u < N; u++) { let n = 0, m = 0; for (let s = ensemble ? 0 : u * L.group; s < (ensemble ? L.S : (u + 1) * L.group); s++) for (let c = ensemble ? u * 40 : 0; c < (ensemble ? Math.min(L.cols, u * 40 + 40) : L.cols); c++) { n += grid[s * L.cols + c].length; m++; } w.push(n / m); }
-    const av = w.reduce((a, b) => a + b, 0) / N, sd = Math.sqrt(w.reduce((a, b) => a + (b - av) ** 2, 0) / N) || 1, seed = Math.round(av * 9973) % 5, amp = FLEX[sc.opt.style] ?? .15, mid = sc.L.found?.metrica && !ensemble ? Math.floor(N / 3) : 0;
+    const av = w.reduce((a, b) => a + b, 0) / N, sd = Math.sqrt(w.reduce((a, b) => a + (b - av) ** 2, 0) / N) || 1, seed = Math.round(av * 9973) % 5, amp = FLEX[String(sc.opt.style).split('+')[0]] ?? .15, mid = sc.L.found?.metrica && !ensemble ? Math.floor(N / 3) : 0;
     const lv = w.map((v, u) => !st || !u || (mid && u >= mid && u <= N - mid) ? 0 : Math.max(-2, Math.min(2, Math.round(.75 * (v - av) / sd + 1.15 * Math.sin((u + seed) * 1.35)))));
     if (st && N > 2 && !mid) lv[N - 1] = Math.min(lv[N - 1], -1);
     return {per, lv, f: lv.map(l => l < 0 ? 1 / (1 - l * amp) : 1 + l * amp), word: lv.map((l, u) => u && l !== lv[u - 1] ? MOSSO[l] : '')}; });
@@ -426,7 +433,7 @@ const Engine = (() => {
     const {L} = sc, grid = notes(sc), d = [];
     for (let y = 0; y < L.nsys; y++) { let n = 0; for (let i = y * L.group * L.cols; i < (y + 1) * L.group * L.cols; i++) n += grid[i].length; d.push(n); }
     const hi = Math.max(...d), lo = Math.min(...d);
-    return d.map(v => hi === lo ? 2 : Math.min(5, Math.floor((v - lo) / (hi - lo) * 5.99)));
+    return d.map(v => hi === lo ? 2 : Math.max(0, Math.min(5, Math.floor((v - lo) / (hi - lo) * 5.99 + (STYLES[sc.opt.style]?.force || 0)))));
   }
   // tiempo (en corcheas) de cada columna: cada variación respira al final y la obra cierra con un ritardando
   function clock(sc, ensemble) {
