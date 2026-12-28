@@ -39,7 +39,8 @@ const Film = (() => {
       const dark = 1 - ramp(s, 0, .5); if (dark > 0) { x.globalAlpha = dark; x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }}; }
 
   const ok = async (E, c) => { try { return !!E && (await E.isConfigSupported(c)).supported; } catch { return false; } };
-  const lib = V => self.Mp4Muxer ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'mp4.js' + V; s.onload = () => y(); s.onerror = () => { s.remove(); n(Error('red')); }; document.head.append(s); });
+  const lib = V => bring('Mp4Muxer', 'mp4.js' + V);
+  const bring = (name, src) => self[name] ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = src; s.onload = () => y(); s.onerror = () => { s.remove(); n(Error('red')); }; document.head.append(s); });
 
   // Sonido codificado. Algunas versiones de Safari describen mal el AAC y el video sale mudo: la descripción (AAC-LC, 48 kHz, estéreo) la escribimos acá.
   const ASC = new Uint8Array([0x11, 0x90]);
@@ -47,6 +48,13 @@ const Film = (() => {
       let cfg = m?.decoderConfig; if (audio.codec !== 'opus') cfg = {codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, description: ASC}; out.push([d, c.type, c.timestamp, c.duration ?? 1024 / 48000 * 1e6, out.length ? undefined : {decoderConfig: cfg}]); }}), n = 4800;
     try { ae.configure(audio); for (let i = 0; i < S.length; i += n) { const m = Math.min(n, S.length - i), d = new Float32Array(m * 2); d.set(S.getChannelData(0).subarray(i, i + m)); d.set(S.getChannelData(1).subarray(i, i + m), m); const a = new AudioData({format: 'f32-planar', sampleRate: 48000, numberOfFrames: m, numberOfChannels: 2, timestamp: Math.round(i / 48000 * 1e6), data: d}); ae.encode(a); a.close(); }
       await ae.flush(); if (bad) throw bad; return out; } finally { if (ae.state !== 'closed') ae.close(); } }
+  // Codificador propio: el mismo AAC en cualquier teléfono o computadora, sin depender del que traiga (o no) el navegador
+  async function singSoft(S, V, signal) { await bring('AacModule', 'aac.js' + V); const M = await AacModule(), f = (n, k) => M.cwrap(n, 'number', Array(k).fill('number')), ctx = f('init_encoder', 3)(2, 48000, 192000); if (!ctx) throw Error('aac');
+    const input = f('get_encode_input_ptr', 2), send = f('send_frame', 2), take = f('receive_packet', 1), data = f('get_encoded_data', 1), n = f('get_encoder_frame_size', 1)(ctx), L = S.getChannelData(0), R = S.getChannelData(1), out = [], len = n / 48000 * 1e6;
+    const drain = () => { let z; while ((z = take(ctx)) > 0) { const p = data(ctx); out.push([M.HEAPU8.slice(p, p + z), 'key', Math.round(out.length * len), len, out.length ? undefined : {decoderConfig: {codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, description: ASC}}]); } };
+    const x = new Float32Array(n * 2); let rest = performance.now(); for (let i = 0; i < S.length; i += n) { x.fill(0); for (let k = 0; k < n && i + k < S.length; k++) { x[2 * k] = L[i + k]; x[2 * k + 1] = R[i + k]; }
+      const p = input(ctx, x.byteLength); M.HEAPU8.set(new Uint8Array(x.buffer), p); if (send(ctx, BigInt(i)) < 0) throw Error('aac'); drain(); if (performance.now() - rest > 40) { await new Promise(r => setTimeout(r)); signal.throwIfAborted(); rest = performance.now(); } }
+    f('flush_encoder_start', 1)(ctx); drain(); if (out.length < S.length / n * .9) throw Error('aac'); return out; }
   const loud = b => { let e = 0, n = 0; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i += 7) { e += d[i] * d[i]; n++; } } return Math.sqrt(e / Math.max(1, n)); };
   // Prueba: arma un archivo sólo de audio, lo abre y comprueba que suene. true, false, o null si este navegador no puede comprobarlo
   async function heard(parts, S) { try { const {Muxer, ArrayBufferTarget} = Mp4Muxer, target = new ArrayBufferTarget(), m = new Muxer({target, fastStart: 'in-memory', firstTimestampBehavior: 'offset', audio: {codec: 'aac', numberOfChannels: 2, sampleRate: 48000}}); for (const p of parts) m.addAudioChunkRaw(...p); m.finalize();
@@ -74,6 +82,7 @@ const Film = (() => {
     for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = {codec, width: W, height: H, framerate: FPS, bitrate: W === H ? 7e6 : 10e6, avc: {format: 'avc'}}; if (await ok(self.VideoEncoder, c)) { video = c; break; } }
     const snd = codec => ({codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 192000}), aac = await ok(self.AudioEncoder, snd('mp4a.40.2')), rec = t => !!self.MediaRecorder && MediaRecorder.isTypeSupported(t);
     const recMp4 = rec('video/mp4;codecs=avc1,mp4a.40.2') || (rec('video/mp4') && !rec('video/webm')), film = async codec => { await lib(o.V); const a = snd(codec), parts = await sing(o.sound, a); return [parts, a]; };
+    if (video) { let parts = null; try { await lib(o.V); parts = await singSoft(o.sound, o.V, o.signal); if (await heard(parts, o.sound) === false) parts = null; } catch (e) { if (e.name === 'AbortError') throw e; console.warn('AAC propio', e); parts = null; } if (parts) return {...await encode(o, P, video, snd('mp4a.40.2'), parts), poster}; }
     if (video && aac) { let ready = null; try { ready = await film('mp4a.40.2'); const fine = await heard(ready[0], o.sound); if (fine === false || (fine === null && recMp4)) ready = null; } catch (e) { if (e.message === 'red') throw e; console.warn(e); ready = null; } o.signal.throwIfAborted(); if (ready) return {...await encode(o, P, video, ready[1], ready[0]), poster}; }
     if (recMp4) return {...await record(o, P, 'video/mp4'), poster};
     if (video && await ok(self.AudioEncoder, snd('opus'))) { const [parts, a] = await film('opus'); return {...await encode(o, P, video, a, parts), poster}; }

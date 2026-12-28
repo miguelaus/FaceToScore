@@ -19,7 +19,7 @@ Después, abrir <http://localhost:8000>. También funciona en GitHub Pages: *Set
 - Encuadra el rostro, permite quitar el fondo de la foto (y retocar el recorte con un pincel) y elige las notas para que la tinta de la partitura reproduzca la imagen.
 - El tempo y los matices siguen al retrato: la obra se anima donde el dibujo se carga y se calma donde se abre. Los cambios están escritos en la partitura, el MusicXML y el MIDI.
 - «Compases vacíos» permite dejarlos en silencio o sostenerlos con notas largas que continúan la melodía y el bajo.
-- Exporta un video (MP4, vertical, cuadrado u horizontal; 15, 30 o 60 segundos) que sigue las notas y se aleja hasta mostrar el rostro. Se crea en el dispositivo.
+- Exporta un video (MP4, vertical, cuadrado u horizontal; 15, 30 o 60 segundos) que sigue las notas y se aleja hasta mostrar el rostro. Se puede elegir desde qué compás empieza. Se crea en el dispositivo.
 - Escribe música con armonía, melodía, matices y pulso, en quince géneros: chacona, barroco, romántico, impresionista, minimalista, tango, jazz, swing, rock, pop, balada, bossa nova, flamenco, infantil y ambient. Cada género se puede combinar con uno de doce caracteres (nostálgico, heroico, sereno…). También hay una opción «solo la imagen».
 - La voz superior sigue una melodía de frases de cuatro compases, con motivos que vuelven. El control «Melodía» regula cuánto pesa frente al dibujo.
 - Suma, con dosis regulable, dominantes secundarios, intercambio modal, sustitución tritonal, retardos, tonicizaciones, modulación métrica, polirritmia, armonía cuartal, politonalidad y pasajes de doce sonidos.
@@ -44,6 +44,8 @@ La misma página se adapta a los dos. En el celular los controles se abren desde
 | `data.js` | Glifos musicales, detector de rostros e imágenes de muestra |
 | `pico.js` | Detección de rostros |
 | `video.js`, `mp4.js` | Exportación de video ([mp4-muxer](https://github.com/Vanilagy/mp4-muxer), MIT) |
+| `aac.js` | Sonido AAC del video: FFmpeg (LGPL 2.1) compilado por [@mediabunny/aac-encoder](https://github.com/Vanilagy/mediabunny) (MPL 2.0), sin cambios de código salvo el empaquetado |
+| `version.txt` | Número de versión: si el teléfono guardó una anterior, la página se actualiza sola |
 | `recorte.js`, `recorte-modelo.json` | Separación de la persona y el fondo |
 | `sonido-*.json` | Grabaciones de los instrumentos |
 

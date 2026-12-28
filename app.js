@@ -1,12 +1,14 @@
 /* Rostro en clave: interfaz, sonido y descargas. */
-const BUILD = '19', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
+const BUILD = '21', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
 // Si el navegador guardó una página de otra versión, la vuelve a pedir una sola vez.
 if (document.documentElement.dataset.v !== BUILD && !new URLSearchParams(location.search).has('v')) location.replace(location.pathname + '?v=' + BUILD);
 else {
 // Contador anónimo de visitas y usos (GoatCounter). Sólo en el sitio publicado; nunca recibe la foto, el título ni la firma.
 const COUNTER = 'https://rostroenclave.goatcounter.com/count', site = location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname), told = new Set();
 const count = (path, title) => { if (!site || told.has(path)) return; told.add(path); (function send(k) { if (self.goatcounter?.count) self.goatcounter.count({path, title, event: true}); else if (k < 20) setTimeout(send, 1000, k + 1); })(0); };   // cada acción, una vez por visita
-if (site) { self.goatcounter = {path: () => location.pathname}; const s = document.createElement('script'); s.async = true; s.dataset.goatcounter = COUNTER; s.src = 'https://gc.zgo.at/count.js'; document.head.append(s); document.getElementById('privacy').hidden = false; }
+if (site) { self.goatcounter = {path: () => location.pathname}; const s = document.createElement('script'); s.async = true; s.dataset.goatcounter = COUNTER; s.src = 'https://gc.zgo.at/count.js'; document.head.append(s); document.getElementById('privacy').hidden = false;
+  // si el teléfono guardó una versión anterior, pide la nueva
+  fetch('version.txt', {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (/^\d+$/.test(v) && +v > +BUILD && new URLSearchParams(location.search).get('v') !== v) location.replace(location.pathname + '?v=' + v); }).catch(() => {}); }
 const $ = id => document.getElementById(id), nf = new Intl.NumberFormat('es-AR');
 // max: notas por mano · narrow: extensión central · pedal: resuena hasta cambiar de compás · loop: sonido sostenido
 // rows: grabaciones por pentagrama [voces agudas, voces graves] · pan: lugar en la sala (-1 izquierda, 1 derecha) · hall: segundos de reverberación
@@ -335,18 +337,37 @@ async function keep(blob, name, out) {
 // Empieza pegado a las notas que suenan, se aleja y termina mostrando el rostro entero. Todo se arma en el dispositivo.
 { const d = $('video'), opt = n => d.querySelector(`[name=${n}]:checked`).value; let task = null, file = null, url = null;
   const face = s => { d.dataset.s = s; }, clear = () => { if (url) URL.revokeObjectURL(url); url = file = null; $('v-out').removeAttribute('src'); $('v-out').load(); };
-  const open = () => { if (!score) return; stop(); if ($('obra').open) $('obra').close(); clear(); $('v-msg').textContent = ''; face('ask'); d.showModal(); };
-  $('open-video').onclick = $('obra-video').onclick = open; $('v-close').onclick = () => d.close(); d.onclose = () => { task?.abort(); task = null; clear(); }; d.onclick = e => { if (e.target === d && d.dataset.s !== 'work') d.close(); };
+  // ---- desde qué compás se filma ----
+  let cue = null, mine = false;
+  function prepare() { const L = score.L, ens = set.mode === 'ens', q = 30 / set.tempo, clk = Engine.clock(score, ens), end = L.cols * (ens ? 1 : L.nsys), out = 2.2, hit = new Uint8Array(end + 1), sing = new Uint8Array(end + 1);
+    for (const e of Out.timeline(score, ens)) { hit[e.t] = 1; if (e.s % L.group === 0) sing[e.t] = 1; }
+    const room0 = () => (+opt('v-len') - out) / q, span = a => { let b = a, h = 0, g = 0, gap = 0, hole = 0; const r = room0(); while (b < end && clk[b] - clk[a] < r) { h += hit[b]; g += sing[b]; gap = hit[b] ? 0 : gap + 1; hole = Math.max(hole, gap); b++; } return {b, h, g, hole, full: clk[b] - clk[a] >= r - .01, secs: Math.min(+opt('v-len'), (clk[end] - clk[a]) * q + out)}; };
+    // la última salida posible deja al menos unos segundos de música
+    let max = end - 8; while (max > 0 && (clk[end] - clk[max]) * q + out < 10) max -= 8;
+    // sugerido: donde la música es más continua y canta la voz de arriba, de preferencia cerca del centro del rostro
+    const best = () => { let from = 0, top = -1e9; for (let a = 0; a < end; a += 8) { const {b, h, g, hole, full} = span(a); if (a && !full) break; const n = b - a, mid = (a + n / 2) / L.cols, v = h / n + .5 * g / n - .04 * Math.min(12, Math.max(0, hole - 2)) - (ens ? 0 : .5 * Math.abs(mid / L.nsys - .45)) - .15 * Math.abs((a % L.cols + n / 2) / L.cols - .5) - (n < L.cols && a % L.cols + n > L.cols ? .15 : 0); if (v > top) { top = v; from = a; } } return from; };
+    cue = {L, ens, q, clk, end, out, hit, span, best, max, from: 0}; mine = false; aim(best()); }
+  function aim(a) { const {L, ens, max, span} = cue; cue.from = a = Math.max(0, Math.min(max, a - a % 8)); const s = span(a), bar = a / 8, last = Math.ceil(s.b / 8), num = $('v-from'); num.max = max / 8 + 1; if (document.activeElement !== num || +num.value !== bar + 1) num.value = bar + 1;
+    $('v-where').textContent = (ens ? '' : `Línea ${Math.floor(bar / L.bars) + 1}, compás ${bar % L.bars + 1}. `) + `Se filma hasta el ${last}.`; $('v-less').disabled = !bar; $('v-more').disabled = a >= max; $('v-best').disabled = !mine;
+    $('v-tip').textContent = s.secs < +opt('v-len') - .5 ? `La obra termina antes: el video va a durar ${Math.round(s.secs)} segundos.` : s.h / (s.b - a) < .45 ? 'Este pasaje tiene bastante silencio.' : ''; map(); }
+  function map() { const {L, ens, from, span} = cue, c = $('v-map'), src = $('score'), W = 480, H = Math.round(W * L.H / L.W), k = W / L.W, z = src.width / L.pageW, x = c.getContext('2d'); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    x.globalCompositeOperation = 'source-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(src, L.x0 * z, L.top * z, L.W * z, L.H * z, 0, 0, W, H); x.globalCompositeOperation = 'multiply';
+    const h = ens ? H : L.group * Engine.PITCH * k, top = y => ens ? 0 : y * L.group * Engine.PITCH * k, w = L.barW * k; for (let b = from / 8; b < Math.ceil(span(from).b / 8); b++) { x.fillStyle = '#b9ff1f'; x.globalAlpha = .75; x.fillRect(b % L.bars * w, top(Math.floor(b / L.bars)), w + 1, h); }
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; const X = from / 8 % L.bars * w, Y = top(Math.floor(from / 8 / L.bars)); x.strokeStyle = '#000'; x.lineWidth = 9; x.strokeRect(X, Y, w, h); x.strokeStyle = '#2dffc8'; x.lineWidth = 5; x.strokeRect(X, Y, w, h); }
+  const choose = a => { mine = true; if (play) stop(); aim(a); };
+  { const c = $('v-map'), at = e => { const r = c.getBoundingClientRect(), {L, ens} = cue, b = Math.max(0, Math.min(L.bars - 1, Math.floor((e.clientX - r.left) / r.width * L.bars))), y = ens ? 0 : Math.max(0, Math.min(L.nsys - 1, Math.floor((e.clientY - r.top) / r.height * L.nsys))); choose((y * L.bars + b) * 8); };
+    c.onpointerdown = e => { c.setPointerCapture(e.pointerId); at(e); c.onpointermove = at; }; c.onpointerup = c.onpointercancel = () => { c.onpointermove = null; }; }
+  $('v-less').onclick = () => choose(cue.from - 8); $('v-more').onclick = () => choose(cue.from + 8); $('v-best').onclick = () => { if (play) stop(); mine = false; aim(cue.best()); };
+  $('v-from').oninput = () => { const n = Math.round(+$('v-from').value); if (n >= 1) choose((n - 1) * 8); }; $('v-from').onblur = () => { $('v-from').value = cue.from / 8 + 1; };
+  for (const e of d.querySelectorAll('[name=v-len]')) e.addEventListener('change', () => aim(mine ? cue.from : cue.best()));
+  $('v-hear').onclick = () => $('play').textContent === 'Escuchar' ? start(cue.from) : stop(); new MutationObserver(() => { const s = $('play').textContent; $('v-hear').textContent = s === 'Escuchar' ? 'Escuchar desde acá' : s; }).observe($('play'), {childList: true, characterData: true, subtree: true});
+  const open = () => { if (!score) return; stop(); if ($('obra').open) $('obra').close(); clear(); $('v-msg').textContent = ''; face('ask'); prepare(); d.showModal(); };
+  $('open-video').onclick = $('obra-video').onclick = open; $('v-close').onclick = () => d.close(); d.onclose = () => { stop(); task?.abort(); task = null; clear(); }; d.onclick = e => { if (e.target === d && d.dataset.s !== 'work') d.close(); };
   $('v-stop').onclick = () => { task?.abort(); task = null; face('ask'); }; $('v-again').onclick = () => { clear(); $('v-msg').textContent = ''; face('ask'); };
   const bar = (p, t) => { $('v-bar').style.width = p * 100 + '%'; if (t) $('v-step').textContent = t; $('v-pct').textContent = Math.round(p * 100) + ' %'; };
-  $('v-go').onclick = async () => { const me = task = new AbortController(), live = () => { if (me.signal.aborted) throw new DOMException('', 'AbortError'); }; clear(); $('v-msg').textContent = ''; face('work'); bar(0, 'Preparando la música…');
+  $('v-go').onclick = async () => { stop(); const me = task = new AbortController(), live = () => { if (me.signal.aborted) throw new DOMException('', 'AbortError'); }; clear(); $('v-msg').textContent = ''; face('work'); bar(0, 'Preparando la música…');
     ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); let wake; navigator.wakeLock?.request('screen').then(w => wake = w).catch(() => {});
-    try { const L = score.L, ens = set.mode === 'ens', q = 30 / set.tempo, clk = Engine.clock(score, ens), end = L.cols * (ens ? 1 : L.nsys), I = INST[set.inst], out = 2.2;
-      const secs = Math.min(+opt('v-len'), clk[end] * q + out), room0 = (secs - out) / q;
-      // el fragmento: donde la música es más continua y canta la voz de arriba, de preferencia cerca del centro del rostro
-      const hit = new Uint8Array(end + 1), sing = new Uint8Array(end + 1); for (const e of Out.timeline(score, ens)) { hit[e.t] = 1; if (e.s % L.group === 0) sing[e.t] = 1; }
-      let from = 0, top = -1e9; for (let a = 0; a < end; a += 8) { let b = a, h = 0, g = 0, gap = 0, hole = 0; while (b < end && clk[b] - clk[a] < room0) { h += hit[b]; g += sing[b]; gap = hit[b] ? 0 : gap + 1; hole = Math.max(hole, gap); b++; } if (a && clk[b] - clk[a] < room0 - .01) break;
-        const n = b - a, mid = (a + n / 2) / L.cols, v = h / n + .5 * g / n - .04 * Math.min(12, Math.max(0, hole - 2)) - (ens ? 0 : .5 * Math.abs(mid / L.nsys - .45)) - .15 * Math.abs((a % L.cols + n / 2) / L.cols - .5) - (n < L.cols && a % L.cols + n > L.cols ? .15 : 0); if (v > top) { top = v; from = a; } }
+    try { const {L, ens, q, clk, end, out} = cue, I = INST[set.inst], from = cue.from, secs = cue.span(from).secs;
       const bank = await sounds(set.inst); live(); bar(.03);
       const sr = 48000, last = secs - out + .1, render = async whole => { const off = new OfflineAudioContext(2, Math.ceil(secs * sr), sr), r = rig(off, .9), rv = room(off, I.hall || 2), wet = off.createGain(); wet.gain.value = I.wet; r.send.connect(rv); rv.connect(wet); wet.connect(r.dry);
       const b = band(off, bank, from, r.dry, r.send, .35), ts = b.ts.filter(t => b.when(t) < last); let i = 0; const upTo = s => { while (i < ts.length && b.when(ts[i]) < s) b.strike(ts[i++]); };
