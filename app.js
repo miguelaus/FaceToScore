@@ -1,5 +1,5 @@
 /* Rostro en clave: interfaz, sonido y descargas. */
-const BUILD = '15', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
+const BUILD = '16', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
 // Si el navegador guardó una página de otra versión, la vuelve a pedir una sola vez.
 if (document.documentElement.dataset.v !== BUILD && !new URLSearchParams(location.search).has('v')) location.replace(location.pathname + '?v=' + BUILD);
 else {
@@ -32,10 +32,12 @@ const MOODS = {nostalgico: ['Nostálgico', 66], melancolico: ['Melancólico', 54
 const LEVELS = {no: [], sutil: ['dominantes', 'prestamo', 'retardos'], marcado: ['dominantes', 'prestamo', 'retardos', 'tritono', 'tonicizacion', 'polirritmia'], experimental: Object.keys(Engine.RESOURCES)};
 const RES = [['Sin cambiar de tonalidad', ['dominantes', 'prestamo', 'tritono', 'retardos']], ['Cambios de centro o de pulso', ['tonicizacion', 'metrica', 'polirritmia']], ['Fuera del sistema tonal', ['cuartal', 'politonal', 'atonal']]];
 const genreOf = k => GENRES.map(g => g[1][k]).find(Boolean), style = () => set.genre === 'chacona' ? set.style : set.genre;
-const DEF = {inst: 'piano', genre: 'chacona', vol: 80, melody: 65, color: 'sutil', staves: 40, ink: 58, contrast: 70, detail: 70, isolate: 30, cutaway: false, invert: false, mode: 'solo', style: 'nostalgico', music: 40, hand: '5,8', fifths: -5, tempo: 66, title: 'Retrato', author: ''};
+const DEF = {inst: 'piano', genre: 'chacona', vol: 80, melody: 65, color: 'sutil', staves: 40, ink: 58, contrast: 70, detail: 70, isolate: 30, cutaway: false, invert: false, mode: 'solo', fill: 'no', style: 'nostalgico', music: 40, hand: '5,8', fifths: -5, tempo: 66, title: 'Retrato', author: ''};
 const touch = matchMedia('(pointer:coarse)').matches, narrow = matchMedia('(max-width:759px)');
 let saved = {}; try { saved = JSON.parse(localStorage.getItem('rostro-en-clave') || '{}'); } catch {}
-const set = {...DEF, ...(touch && narrow.matches ? {staves: 32} : {}), ...saved};   // en el celular arranca con notas un poco más grandes
+const set = {...DEF, ...(touch && narrow.matches ? {staves: 32} : {}), ...saved};
+let auto = saved.auto ?? true;   // el tempo lo propone la obra hasta que la persona mueve el control
+// en el celular arranca con notas un poco más grandes
 const groups = (sel, list) => sel.replaceChildren(...list.map(([label, items]) => { const g = document.createElement('optgroup'); g.label = label; g.append(...items.map(([v, n]) => new Option(n, v))); return g; }));
 groups($('inst'), [...new Set(Object.values(INST).map(v => v.g))].map(g => [g, Object.entries(INST).filter(e => e[1].g === g).map(([k, v]) => [k, v.n])]));
 groups($('genre'), GENRES.map(([n, o]) => [n, Object.entries(o).map(([k, v]) => [k, v[0]])]));
@@ -50,7 +52,7 @@ mark(LEVELS[set.color] || saved.mine || LEVELS.sutil);
 for (const k in DEF) { const e = $(k); if (e.type === 'checkbox') e.checked = !!set[k]; else e.value = set[k]; }
 const read = () => { for (const k in DEF) { const e = $(k); set[k] = e.type === 'checkbox' ? e.checked : typeof DEF[k] === 'number' ? +e.value : e.value; }
   for (const k of ['ink', 'contrast', 'detail', 'isolate', 'tempo', 'music', 'melody']) $(k + '-o').textContent = set[k]; $('inst-note').textContent = INST[set.inst].note; $('genre-note').textContent = genreOf(set.genre)[2]; $('mood').hidden = set.genre !== 'chacona'; $('mel').hidden = set.genre === 'libre'; $('mus').hidden = set.genre === 'libre'; $('color-box').hidden = $('res-box').hidden = set.genre === 'libre'; queueMicrotask(glow); sizes(set.fifths); $('zoom-o').textContent = Math.round(crop.z * 100) + ' %';
-  try { localStorage.setItem('rostro-en-clave', JSON.stringify({...set, mine: chosen()})); } catch {} };
+  try { localStorage.setItem('rostro-en-clave', JSON.stringify({...set, auto, mine: chosen()})); } catch {} };
 // luz: cada barra lleva encendido el tramo recorrido
 const glow = () => document.querySelectorAll('input[type=range]').forEach(e => e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min) * 100 + '%'));
 addEventListener('input', glow);
@@ -171,13 +173,14 @@ async function make(show = false) { if (!img) return; dirty = false; clearTimeou
   const [hn, hs] = set.hand.split(',').map(Number), span = Math.min(hs, INST[set.inst].span || 99), maxN = Math.min(hn, INST[set.inst].max);
   const sc = await run({id, w, h, gray, layout: lay(), opt: {maxN, span, fifths: set.fifths, cutaway: set.cutaway, style: style(), tempo: set.tempo, melody: set.melody / 100, color: Object.fromEntries(chosen().map(k => [k, 1])), music: set.music / 100, ensemble: set.mode === 'ens'},
     image: {isolate: set.isolate / 100, local: set.detail / 100, detail: set.detail / 100, contrast: set.contrast / 100, bright: 1 - set.ink / 100, invert: set.invert, alpha}});
-  if (id !== job) return; $('busy').style.display = 'none'; score = sc; retitle(); facts();
+  if (id !== job) return; $('busy').style.display = 'none'; score = sc; if (auto) { $('tempo').value = Math.round(baseTempo() * Engine.mood(sc)); } retitle(); facts();
   if (view() === 'making') { Espera.set(1); const wait = Math.max(0, 2200 - performance.now() + born); await new Promise(r => setTimeout(r, wait + 700)); if (id !== job) return; go('result'); setTimeout(() => { if (view() !== 'making') Espera.stop(); }, 700); } }
 const meta = () => { const I = INST[set.inst], st = Engine.STYLES[style()], ens = set.mode === 'ens', form = st ? st.name || 'Chacona ' + MOODS[set.style][0].toLowerCase().replace(/o$/, 'a').replace(/ón$/, 'ona') : 'Retrato sonoro';
   return {title: set.title || 'Retrato', author: set.author, tempo: set.tempo, ensemble: ens, subtitle: form + ' ' + (ens ? I.ens(Engine.layout(lay()).nsys) : I.solo), word: st ? st.word || 'espressivo' : '',
     part: I.p || I.n, parts: I.parts, abbr: I.abbr, program: I.prog, programs: I.progs, pedal: !!(['piano', 'rhodes'].includes(set.inst) && st && !st.dry), flat: !!I.flat,
     footer: ens ? 'Todos leen la página a la vez, de izquierda a derecha.' : 'Se lee como cualquier partitura: de izquierda a derecha y de arriba hacia abajo.'}; };
-function retitle() { if (!score) return; read(); score.opt.tempo = set.tempo; score.opt.melody = set.melody / 100; ops = Engine.draw(score, meta()); paint(); }
+const baseTempo = () => set.genre === 'chacona' ? MOODS[set.style][1] : genreOf(set.genre)[1];
+function retitle() { if (!score) return; read(); if (score.fill !== set.fill) { Engine.sustain(score, set.fill === 'si'); score.fill = set.fill; } score.opt.tempo = set.tempo; score.opt.melody = set.melody / 100; ops = Engine.draw(score, meta()); paint(); }
 
 // ---------- pantalla ----------
 let zoom = 0; const wide = matchMedia('(min-width:760px)');   // zoom 0 = hoja entera
@@ -208,7 +211,7 @@ document.addEventListener('fullscreenchange', () => { zoom = 0; $('room').textCo
 $('back').onclick = () => { stop(); go('compose'); };
 $('create').onclick = () => { if (narrow.matches && !dirty && score) return go('result'); make(true); };
 const any = a => a[Math.floor(Math.random() * a.length)];
-$('luck').onclick = () => { $('inst').value = any(Object.keys(INST)); $('genre').value = any(GENRES.flatMap(g => Object.keys(g[1])).filter(k => k !== 'libre')); $('style').value = any(Object.keys(MOODS)); $('fifths').value = any([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4]);
+$('luck').onclick = () => { auto = true; $('inst').value = any(Object.keys(INST)); $('genre').value = any(GENRES.flatMap(g => Object.keys(g[1])).filter(k => k !== 'libre')); $('style').value = any(Object.keys(MOODS)); $('fifths').value = any([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4]);
   $('tempo').value = $('genre').value === 'chacona' ? MOODS[$('style').value][1] : genreOf($('genre').value)[1]; make(true); };
 $('open-obra').onclick = () => { $('saved').textContent = ''; $('obra').showModal(); }; $('obra').onclick = e => { if (e.target === $('obra')) $('obra').close(); };
 narrow.addEventListener('change', () => { if (!narrow.matches && view() === 'compose') go('result'); });
@@ -217,7 +220,7 @@ if (narrow.matches) go('compose');
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const total = () => Engine.clock(score, set.mode === 'ens').at(-1) * 30 / set.tempo;
 function facts() { if (!score) return; const r = Engine.report(score), ok = !r.bad && !r.cross && !r.hard, chamber = INST[set.inst].kind, SP = {8: 'octava', 9: 'novena', 7: 'séptima', 6: 'sexta', 5: 'quinta'}[r.maxSpan] || 'cuarta';
-  const list = [[nf.format(r.notes), 'notas'], [score.L.S, 'pentagramas'], [score.L.bars, 'compases por línea'], [nf.format(set.mode === 'ens' ? score.L.bars : r.bars), 'compases en total'], [mmss(total()), 'duración'], [r.maxN, 'notas por pentagrama a la vez, como máximo'], [SP, 'mayor apertura de un acorde'], [nf.format(+(set.tempo / 30).toFixed(1)), 'acordes por segundo, como máximo']];
+  const list = [[nf.format(r.notes), 'notas'], [score.L.S, 'pentagramas'], [score.L.bars, 'compases por línea'], [nf.format(set.mode === 'ens' ? score.L.bars : r.bars), 'compases en total'], [mmss(total()), 'duración'], [score.held ? nf.format(score.held) : nf.format(score.mute), score.held ? 'compases sostenidos con notas largas' : 'compases en silencio'], [r.maxN, 'notas por pentagrama a la vez, como máximo'], [SP, 'mayor apertura de un acorde'], [nf.format(+(set.tempo / 30 * Engine.speed(score, set.mode === 'ens')).toFixed(1)), 'acordes por segundo, como máximo']];
   if (set.genre !== 'libre') list.push([Math.round(r.inside * 100) + ' %', 'de las notas, dentro del acorde']);
   $('facts').replaceChildren(...list.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = b; v.textContent = a; d.append(t, v); return d; }));
   $('verdict').textContent = ok ? 'Revisado: todos los compases suman 4/4' + (chamber === 'symphony' ? ', y cada nota está en el registro de su sección y tiene quién la toque' : chamber ? ' y cada acorde se puede digitar en la afinación del instrumento' : ', las manos no se cruzan y cada acorde respeta el instrumento y el alcance elegidos') + (chamber === 'symphony' ? '. Los contrabajos suenan una octava más abajo de lo escrito.' : '. Para que sea más cómoda, bajá el tempo o el alcance.') : 'Hay compases por corregir en esta versión.';
@@ -227,13 +230,14 @@ function facts() { if (!score) return; const r = Engine.report(score), ok = !r.b
     w.textContent = (ens ? '' : `sistema ${y + 1}, `) + `compás ${c + 1}` + (l.length > 1 ? ` · ${l.length} veces` : ''); b.append(n, w); b.setAttribute('aria-label', `Escuchar ${n.textContent}, ${w.textContent}`); w.textContent = (ens ? '' : `sist. ${y + 1}, `) + `c. ${c + 1}` + (l.length > 1 ? ` · ${l.length}×` : ''); b.onclick = () => { $('obra').close(); start((ens ? 0 : y * score.L.cols) + Math.max(0, c - 1) * 8); }; return b; }));
   $('time').textContent = '0:00 / ' + mmss(total()); $('seek').value = 0; say(warn + (warn ? '' : 'Lista. Tocá cualquier compás para escuchar desde ahí.')); }
 
-$('genre').addEventListener('input', () => { $('tempo').value = $('genre').value === 'chacona' ? MOODS[set.style][1] : genreOf($('genre').value)[1]; stop(); });
+$('genre').addEventListener('input', () => { auto = true; $('tempo').value = $('genre').value === 'chacona' ? MOODS[set.style][1] : genreOf($('genre').value)[1]; stop(); });
 $('color').addEventListener('input', () => { const v = $('color').value; if (LEVELS[v]) mark(LEVELS[v]); else $('res-box').open = true; later(); });
 $('res').addEventListener('change', () => { const c = chosen().sort().join(); $('color').value = Object.keys(LEVELS).find(k => [...LEVELS[k]].sort().join() === c) || 'propio'; later(); });
-$('style').addEventListener('input', () => { $('tempo').value = MOODS[$('style').value][1]; stop(); });
+$('style').addEventListener('input', () => { auto = true; $('tempo').value = MOODS[$('style').value][1]; stop(); });
 for (const k of ['staves', 'ink', 'contrast', 'detail', 'isolate', 'cutaway', 'invert', 'hand', 'fifths', 'style', 'genre', 'music', 'melody', 'mode', 'inst']) $(k).addEventListener('input', () => { read(); if (k === 'staves' || k === 'fifths') preview(); later(); });
 $('mode').addEventListener('input', stop); $('vol').addEventListener('input', () => { read(); if (master) master.gain.setTargetAtTime(loud(), ac.currentTime, .03); }); $('inst').addEventListener('input', () => { stop(); sounds(set.inst).catch(() => {}); });
-for (const k of ['title', 'author', 'tempo']) $(k).addEventListener('input', () => { stop(); retitle(); facts(); });
+$('tempo').addEventListener('input', () => { auto = false; });
+for (const k of ['title', 'author', 'tempo', 'fill']) $(k).addEventListener('input', () => { stop(); retitle(); facts(); });
 
 // ---------- sonido ----------
 let ac = null, master = null, dry = null, send = null, hallNow = null, play = null, asked = 0, seeking = false, meter = null, wave = null, level = 0; const banks = {}, halls = {}, loud = () => (set.vol / 100) ** 1.6 * 1.25;

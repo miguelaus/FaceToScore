@@ -389,17 +389,51 @@ const Engine = (() => {
 
   // ---------- expresión ----------
   const DYN = ['pp', 'p', 'mp', 'mf', 'f_', 'ff'];
+  // Forma de la obra: la música se anima donde el dibujo se carga y se calma donde se abre. nivel -2…2 por sistema (o cada cinco compases si todos tocan a la vez)
+  const MOSSO = {'-2': 'Calmo', '-1': 'Meno mosso', 0: 'Tempo I', 1: 'Più mosso', 2: 'Animato'};
+  const FLEX = {barroco: .07, romantico: .17, impresionista: .15, minimalista: .06, tango: .1, jazz: .08, swing: .06, rock: .07, pop: .06, balada: .13, bossa: .06, flamenco: .13, infantil: .1, ambient: .1};
+  const notes = sc => sc.bare?.grid || sc.grid;   // las notas del dibujo, sin las agregadas para sostener
+  const kept = new WeakMap(), keep = (sc, k, f) => { let m = kept.get(sc.grid); if (!m) kept.set(sc.grid, m = {}); return m[k] ??= f(); };   // se recalcula sólo si cambian las notas
+  const shape = (sc, ensemble) => keep(sc, 'shape' + !!ensemble, () => { const {L} = sc, grid = notes(sc), st = STYLES[sc.opt.style], per = ensemble ? 40 : L.cols, N = ensemble ? Math.ceil(L.cols / 40) : L.nsys, w = [];
+    for (let u = 0; u < N; u++) { let n = 0, m = 0; for (let s = ensemble ? 0 : u * L.group; s < (ensemble ? L.S : (u + 1) * L.group); s++) for (let c = ensemble ? u * 40 : 0; c < (ensemble ? Math.min(L.cols, u * 40 + 40) : L.cols); c++) { n += grid[s * L.cols + c].length; m++; } w.push(n / m); }
+    const av = w.reduce((a, b) => a + b, 0) / N, sd = Math.sqrt(w.reduce((a, b) => a + (b - av) ** 2, 0) / N) || 1, seed = Math.round(av * 9973) % 5, amp = FLEX[sc.opt.style] ?? .15, mid = sc.L.found?.metrica && !ensemble ? Math.floor(N / 3) : 0;
+    const lv = w.map((v, u) => !st || !u || (mid && u >= mid && u <= N - mid) ? 0 : Math.max(-2, Math.min(2, Math.round(.75 * (v - av) / sd + 1.15 * Math.sin((u + seed) * 1.35)))));
+    if (st && N > 2 && !mid) lv[N - 1] = Math.min(lv[N - 1], -1);
+    return {per, lv, f: lv.map(l => l < 0 ? 1 / (1 - l * amp) : 1 + l * amp), word: lv.map((l, u) => u && l !== lv[u - 1] ? MOSSO[l] : '')}; });
+  const speed = (sc, ensemble) => Math.max(...shape(sc, ensemble).f);   // el momento más rápido, respecto del tempo escrito
+  // tempo que sugiere el retrato: más oscuro y cargado, más grave; más claro, más ligero
+  function mood(sc) { let n = 0; const g = notes(sc); for (const c of g) n += c.length; return Math.max(.86, Math.min(1.15, 1.32 - .72 * n / g.length / (sc.opt.maxN * .72))); }
+
+  // Compases mudos: si nadie toca, una nota larga sigue la melodía y otra sostiene el bajo de la armonía. No recalcula el dibujo; se puede poner y sacar.
+  function sustain(sc, on) { const {L, opt} = sc; sc.bare ??= {grid: sc.grid, staves: sc.staves}; sc.grid = sc.bare.grid; sc.staves = sc.bare.staves; sc.held = 0;
+    const groups = opt.ensemble ? [[Math.floor(L.nsys / 2), [...Array(L.S).keys()]]] : [...Array(L.nsys).keys()].map(y => [y, [...Array(L.group).keys()].map(h => y * L.group + h)]), mute = [];
+    for (const [y, all] of groups) for (let b = 0; b < L.bars; b++) { const on = all.filter(s => barHas(sc.grid, L, s, b)); if (!on.length || (on.length < all.length && on.every(s => ![0, 1, 2, 3].some(c => sc.grid[s * L.cols + b * 8 + c].length)))) mute.push([y, b, on.length]); }
+    sc.mute = mute.filter(m => !m[2]).length; if (!on || !mute.length) return sc;
+    const grid = sc.grid.slice(), staves = sc.staves.map(b => b.slice()), I = GROUPS[L.kind].strings, G = L.group, lead = L.kind === 'symphony' ? 5 : 0, low = G - 1, rows = [...new Set([lead, low, ...(G > 2 ? [G === 4 ? 2 : 2] : [])])], prev = {};
+    const midi = (s, p, b) => pitch(L, s, p, opt.fifths, b).midi, last = (s, b) => { for (let c = b * 8 - 1; c >= 0; c--) { const g = grid[s * L.cols + c]; if (g.length) return isBass(L, s) || clefOf(L, s) === 'f' ? g[g.length - 1] : g[0]; } return null; };
+    for (const [y, b] of mute) { let floor = 0; const put = []; for (const h of [low, ...rows.filter(q => q !== low && q !== lead), lead].filter((v, i, a) => a.indexOf(v) === i)) { const s = y * G + h; if (barHas(sc.grid, L, s, b)) { floor = Math.max(floor, ...sc.staves[s][b].flatMap(e => e.midi)); continue; } const e = planAt(L, s, b), v = e && side(L, s, e), bass = h === low && G > 1, from = last(s, b) ?? prev[h] ?? (bass ? 5 : 3), above = Math.min(999, ...[...Array(G - 1 - 0).keys()].filter(k => k < h).flatMap(k => sc.staves[y * G + k][b].flatMap(q => q.midi))), want = !bass && h === lead ? Math.max(0, tuneAt(L, s, b * 8) + (y + b) % 3 - 1) : -1;
+        let best = -1, bv = 1e9; for (let p = bass ? 1 : 0; p <= (bass ? 10 : 8); p++) { const d = degree(L, h, p, opt.fifths), m = midi(s, p, b); if (v && (v.alt[d] || v.cost[d] > .35)) continue; if (m <= floor || m >= above || (I && !fingering([m], I[h]))) continue;
+          const q = Math.abs(p - from) * .5 + (want >= 0 ? Math.abs(p - want) * .5 : 0) + (p === from ? 1.2 : 0) + (bass && e && d !== e.root ? 2.5 : 0) + (p < 1 || p > 8 ? .6 : 0); if (q < bv) { bv = q; best = p; } }
+        if (best >= 0) { put.push([s, best]); prev[h] = best; floor = midi(s, best, b); } }
+      for (const [s, p] of put) { grid[s * L.cols + b * 8] = [p]; staves[s][b] = barEvents(grid, L, s, b).map(e => ({...e, col: b * 8 + e.c, held: 1, pos: e.rest ? [] : [p], midi: e.rest ? [] : [midi(s, p, b)]})); } if (put.length) sc.held++; }
+    sc.grid = grid; sc.staves = staves; return sc; }
+
+  // intensidad continua (0…5) compás por compás: parte del matiz escrito, crece y cede con la densidad de cada compás y pasa de a poco al sistema siguiente
+  const swell = (sc, dyn) => keep(sc, 'swell', () => { const {L, grid} = sc; return Array.from({length: L.nsys}, (_, y) => { const n = []; for (let b = 0; b < L.bars; b++) { let k = 0; for (let s = y * L.group; s < (y + 1) * L.group; s++) for (let c = 0; c < 8; c++) k += grid[s * L.cols + b * 8 + c].length; n.push(k); }
+      const soft = n.map((_, b) => (n[Math.max(0, b - 1)] + 2 * n[b] + n[Math.min(L.bars - 1, b + 1)]) / 4), hi = Math.max(1, ...soft), next = sc.opt.ensemble ? dyn[y] : dyn[y + 1] ?? Math.max(0, dyn[y] - 1);
+      return soft.map((v, b) => Math.max(0, Math.min(5.4, dyn[y] + (v / hi - .6) * 1.7 + (next - dyn[y]) * Math.max(0, (b + 4 - L.bars) / 4)))); }); });
   function dynamics(sc) {                         // un matiz por sistema, según la densidad del dibujo
-    const {L, grid} = sc, d = [];
+    const {L} = sc, grid = notes(sc), d = [];
     for (let y = 0; y < L.nsys; y++) { let n = 0; for (let i = y * L.group * L.cols; i < (y + 1) * L.group * L.cols; i++) n += grid[i].length; d.push(n); }
     const hi = Math.max(...d), lo = Math.min(...d);
     return d.map(v => hi === lo ? 2 : Math.min(5, Math.floor((v - lo) / (hi - lo) * 5.99)));
   }
   // tiempo (en corcheas) de cada columna: cada variación respira al final y la obra cierra con un ritardando
   function clock(sc, ensemble) {
-    const {L} = sc, nsys = ensemble ? 1 : L.nsys, end = nsys * L.cols, t = new Float64Array(end + 1), ex = STYLES[sc.opt.style];
+    const {L} = sc, form = shape(sc, ensemble), nsys = ensemble ? 1 : L.nsys, end = nsys * L.cols, t = new Float64Array(end + 1), ex = STYLES[sc.opt.style];
     for (let i = 0; i < end; i++) { const c = i % L.cols, left = L.cols - 1 - c, bar = c % 32 / 32; let k = 1;
       if (ex) { const ru = ex.rub ?? 1; k = 1 + ru * (.05 - .1 * Math.sin(Math.PI * bar)); if (left < 8) k += ru * (8 - left) * .045; if (end - i <= 16) k += (17 - (end - i)) * .05; if (sc.L.found?.metrica && !ensemble) { const y = Math.floor(i / L.cols), a = Math.floor(nsys / 3); if (y >= a && y < nsys - a) k /= metric(sc.opt); }
+        { const u = Math.floor(i / form.per), z = (u + 1) * form.per - i, f = form.f[u], g = form.f[u + 1] ?? f; k /= z < 12 ? f + (g - f) * (12 - z) / 24 : f; }   // el cambio se prepara en el último compás y medio
         if (ex.swing) k *= c % 2 ? 1 - ex.swing : 1 + ex.swing; }
       t[i + 1] = t[i] + k; }
     return t;
@@ -409,7 +443,7 @@ const Engine = (() => {
   function velocity(sc, dyn, e, s, k) {           // k: índice de la nota en el acorde (0 = la más aguda)
     if (!STYLES[sc.opt.style]) return e.c ? .6 : .72;
     const pl = planAt(sc.L, s, e.col >> 3), poly = pl?.poly && !lowHand(sc.L, s) ? (((pl.poly - 1) * 8 + e.c) % 3 ? .8 : 1.25) : 0, c = e.col % 32, arc = Math.sin(Math.PI * (c + 2) / 35), m = sc.opt.melody ?? .65, voice = sings(sc.L, s) || (!sc.L.tune && !isBass(sc.L, s)) ? (k === 0 ? 1.2 + .45 * m : .78 - .36 * m) : isBass(sc.L, s) ? (k === e.pos.length - 1 ? 1.12 - .12 * m : .74 - .26 * m) : .8 - .25 * m;
-    return Math.min(1, (.3 + dyn[sysOf(sc.L, s)] * .085) * (.8 + .25 * arc) * voice * (poly ? poly : STYLES[sc.opt.style].accent ? STYLES[sc.opt.style].accent[e.c] : e.c === 0 ? 1.1 : e.c === 4 ? 1.03 : .94));
+    return Math.min(1, (.24 + swell(sc, dyn)[sysOf(sc.L, s)][e.col >> 3] * .1) * (e.held ? 1.15 : 1) * (.8 + .25 * arc) * voice * (poly ? poly : STYLES[sc.opt.style].accent ? STYLES[sc.opt.style].accent[e.c] : e.c === 0 ? 1.1 : e.c === 4 ? 1.03 : .94));
   }
 
   function report(sc) {
@@ -441,7 +475,7 @@ const pl = planAt(sc.L, s, e.col >> 3); if (pl) for (const p of e.pos) { const v
     if (meta.author) ops.push(['t', meta.author, L.pageW - M, M + 9.2, 1.8, 'r', '']);
     g('met', L.x0 - L.left + 2, M + 10, .75); ops.push(['t', '= ' + meta.tempo + (STYLES[opt.style] ? '   ' + (STYLES[opt.style].word || 'espressivo') + ((opt.melody ?? .65) > .2 ? ', il canto in rilievo' : '') + (meta.pedal ? ', con pedal' : '') : ''), L.x0 - L.left + 3.6, M + 10, 1.9, 'l', '']);
     ops.push(['t', meta.footer, L.pageW / 2, L.pageH - 3, 1.5, 'c', 'i']);
-    const dyn = STYLES[opt.style] && !meta.flat ? dynamics(sc) : null;
+    const dyn = STYLES[opt.style] && !meta.flat ? dynamics(sc) : null, form = STYLES[opt.style] ? shape(sc, meta.ensemble) : null;
     for (let s = 0; s < L.S; s++) {
       const y = L.staffY(s), xl = M + 2, row = s % L.group, up = row === 0, keys = L.kind === 'keys', cl = clefOf(L, s), sys = sysOf(L, s), reg = register(sysOf(L, s), L);
       for (let l = 0; l < 5; l++) {
@@ -452,6 +486,7 @@ const pl = planAt(sc.L, s, e.col >> 3); if (pl) for (const p of e.pos) { const v
       if (up) { const h = PITCH * (L.group - 1) + 4; r(xl - .08, y, .16, h);
         if (keys) g('brace', xl - 1.3, y + h, 2.6, h / 4); else for (const [a, b] of GROUPS[L.kind].families || [[0, L.group - 1]]) { const ya = y + a * PITCH, yb = y + b * PITCH + 4; r(xl - .9, ya - .3, .45, yb - ya + .6); g('btop', xl - .9, ya - .3, .7); g('bbot', xl - .9, yb + .3, .7); } }
       if (up && L.found?.metrica && !meta.ensemble) { const a = Math.floor(L.nsys / 3), X = xl + 3.6, Y = y - 1.9; if (sys === a) { const slow = metric(opt) < 1; g(slow ? 'met' : 'm8', X, Y, .5); g('mdot', X + (slow ? .75 : 1.05), Y, .5); ops.push(['t', '=', X + 1.7, Y, 1.5, 'l', '']); g('met', X + 2.9, Y, .5); } else if (sys === L.nsys - a) ops.push(['t', 'Tempo I', X, Y, 1.5, 'l', 'i']); }
+      if (up && form) { if (!meta.ensemble) { if (form.word[sys] && !(L.found?.metrica && sys === L.nsys - Math.floor(L.nsys / 3))) ops.push(['t', form.word[sys], xl + 3.4, y - 1.8, 1.5, 'l', 'b']); } else if (!s) form.word.forEach((w, u) => w && ops.push(['t', w, L.x0 + u * 5 * L.barW, y - 2, 1.6, 'l', 'b'])); }
       if (meta.abbr) ops.push(['t', meta.abbr[row], xl - 1.3, y + 2.5, 1.5, 'r', '']);
       if ((up || meta.abbr) && dyn && (!sys || meta.ensemble || dyn[sys] !== dyn[sys - 1])) g(DYN[dyn[sys]], xl + 3.4, y + 6.1);
       if (meta.ensemble && up && s + L.group < L.S) r(xl - .08, y, .16, PITCH * L.group);
@@ -486,7 +521,7 @@ const pl = planAt(sc.L, s, e.col >> 3); if (pl) for (const p of e.pos) { const v
     return ops;
   }
 
-  return {RESOURCES, metric, GROUPS, clefOf, sysOf, fingering, STYLES, DYN, dynamics, clock, velocity, harmony, stemDown, layout, prepare, compose, report, draw, pitch, register, blur, R, PITCH, YS};
+  return {RESOURCES, metric, shape, speed, mood, sustain, GROUPS, clefOf, sysOf, fingering, STYLES, DYN, dynamics, clock, velocity, harmony, stemDown, layout, prepare, compose, report, draw, pitch, register, blur, R, PITCH, YS};
 })();
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) onmessage = e => {
   const {id, gray, layout, image, opt} = e.data, L = Engine.layout(layout), w = Math.round(L.W * Engine.R), h = Math.round(L.H * Engine.R);

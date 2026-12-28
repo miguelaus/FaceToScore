@@ -65,6 +65,8 @@ const Out = (() => {
         b === 0 && Engine.register(sys, L) !== Engine.register(sys - 1, L) ? `<attributes>${clef(sys, p)}</attributes>` : '') +
       (first && !p ? `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${meta.tempo}</per-minute></metronome></direction-type><sound tempo="${meta.tempo}"/></direction>${meta.word ? `<direction placement="above"><direction-type><words font-style="italic">${x(meta.word)}</words></direction-type></direction>` : ''}` : '') +
       (L.found?.metrica && !meta.ensemble && b === 0 && !p && [Math.floor(nsys / 3), nsys - Math.floor(nsys / 3)].includes(sys) ? (sys === Math.floor(nsys / 3) ? `<direction placement="above"><direction-type><metronome><beat-unit>${Engine.metric(opt) < 1 ? 'quarter' : 'eighth'}</beat-unit><beat-unit-dot/><beat-unit>quarter</beat-unit></metronome></direction-type><sound tempo="${Math.round(meta.tempo * Engine.metric(opt))}"/></direction>` : `<direction placement="above"><direction-type><words>Tempo I</words></direction-type><sound tempo="${meta.tempo}"/></direction>`) : '') +
+      (() => { const F = Engine.STYLES[opt.style] && !p ? Engine.shape(sc, meta.ensemble) : null, u = !F ? -1 : meta.ensemble ? (b % 5 ? -1 : b / 5) : b ? -1 : sys; if (u < 0 || !F.word[u] || (L.found?.metrica && !meta.ensemble && sys === nsys - Math.floor(nsys / 3))) return ''; const v = Math.round(meta.tempo * F.f[u]);
+        return `<direction placement="above"><direction-type><words font-weight="bold">${F.word[u]}</words></direction-type><direction-type><metronome parentheses="yes"><beat-unit>quarter</beat-unit><per-minute>${v}</per-minute></metronome></direction-type><sound tempo="${v}"/></direction>`; })() +
       (dyn && b === 0 && (sys === 0 || meta.ensemble || dyn[sys] !== dyn[sys - 1]) ? `<direction placement="below"><direction-type><dynamics><${Engine.DYN[dyn[sys]].replace('_', '')}/></dynamics></direction-type><staff>1</staff></direction>` : '') +
       hand(s, b, 0) + (keys ? '<backup><duration>8</duration></backup>' + hand(s + 1, b, 1) : '') + '</measure>'; };
     const bars = [...Array(L.bars).keys()], prog = p => (keys ? meta.program : meta.programs[row(p)]) + 1;
@@ -76,7 +78,7 @@ const Out = (() => {
 
   // Lista temporal común a la reproducción y al MIDI: {t,len (corcheas), s, col, midi[]}
   function timeline(sc, ensemble) { const ev = [];
-    sc.staves.forEach((st, s) => st.forEach(b => b.forEach(e => { if (!e.rest) ev.push({c: e.c, pos: e.pos, t: e.col + (ensemble ? 0 : Engine.sysOf(sc.L, s) * sc.L.cols), trem: e.trem !== undefined, len: e.len, s, col: e.col, midi: e.midi}); })));
+    sc.staves.forEach((st, s) => st.forEach(b => b.forEach(e => { if (!e.rest) ev.push({c: e.c, pos: e.pos, t: e.col + (ensemble ? 0 : Engine.sysOf(sc.L, s) * sc.L.cols), held: e.held, trem: e.trem !== undefined, len: e.len, s, col: e.col, midi: e.midi}); })));
     return ev.sort((a, b) => a.t - b.t); }
 
   function midi(sc, meta) {
