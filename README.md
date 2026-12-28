@@ -61,3 +61,7 @@ La misma página se adapta a los dos. En el celular los controles se abren desde
 - Coro: FluidR3 GM, Frank Wen, vía [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), CC BY 3.0.
 - Todas las grabaciones fueron recortadas, afinadas, niveladas y recomprimidas.
 - Esculturas de muestra: imágenes generadas a partir de modelos 3D de [common-3d-test-models](https://github.com/alecjacobson/common-3d-test-models).
+
+## Privacidad
+
+La foto se procesa en el dispositivo y no se envía a ningún lado. El sitio publicado cuenta visitas y usos (género, instrumento, descargas) de forma anónima con [GoatCounter](https://www.goatcounter.com). Si publicás tu propia copia, cambiá o borrá la dirección `COUNTER` al principio de `app.js`.

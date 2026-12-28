@@ -1,8 +1,12 @@
 /* Rostro en clave: interfaz, sonido y descargas. */
-const BUILD = '16', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
+const BUILD = '17', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
 // Si el navegador guardó una página de otra versión, la vuelve a pedir una sola vez.
 if (document.documentElement.dataset.v !== BUILD && !new URLSearchParams(location.search).has('v')) location.replace(location.pathname + '?v=' + BUILD);
 else {
+// Contador anónimo de visitas y usos (GoatCounter). Sólo en el sitio publicado; nunca recibe la foto, el título ni la firma.
+const COUNTER = 'https://rostroenclave.goatcounter.com/count', site = location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname), told = new Set();
+const count = (path, title) => { if (!site || told.has(path)) return; told.add(path); (function send(k) { if (self.goatcounter?.count) self.goatcounter.count({path, title, event: true}); else if (k < 20) setTimeout(send, 1000, k + 1); })(0); };   // cada acción, una vez por visita
+if (site) { self.goatcounter = {path: () => location.pathname}; const s = document.createElement('script'); s.async = true; s.dataset.goatcounter = COUNTER; s.src = 'https://gc.zgo.at/count.js'; document.head.append(s); document.getElementById('privacy').hidden = false; }
 const $ = id => document.getElementById(id), nf = new Intl.NumberFormat('es-AR');
 // max: notas por mano · narrow: extensión central · pedal: resuena hasta cambiar de compás · loop: sonido sostenido
 // rows: grabaciones por pentagrama [voces agudas, voces graves] · pan: lugar en la sala (-1 izquierda, 1 derecha) · hall: segundos de reverberación
@@ -88,6 +92,7 @@ async function load(src, name) { stop(); $('msg').classList.remove('bad');
   try { const i = new Image(); i.src = src; await i.decode();
     const k = Math.min(1, 2000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = i.naturalWidth * k; c.height = i.naturalHeight * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); img = c;
   } catch { $('msg').classList.add('bad'); return say(/heic|heif/i.test(kind) ? 'Tu navegador no puede abrir fotos HEIC de iPhone. Guardala como JPG o abrí la app en Safari.' : 'No pude abrir esa imagen. Probá con un archivo JPG o PNG.'); }
+  own = !name; if (own) count('foto', 'Subió una foto');
   cut = null; setBg('con'); const me = img;
   $('sample-note').textContent = name ? 'Muestra: ' + name + '.' : 'O probá con una de las esculturas de muestra.';
   autoCrop();
@@ -163,6 +168,8 @@ function run(msg) { // el trabajo pesado va en un Worker; si no se puede, en la 
   });
 }
 const phase = p => $('phase').textContent = p < .2 ? 'Mirando el rostro…' : p < .55 ? 'Eligiendo los acordes…' : 'Escribiendo las notas…';
+const used = () => { count('genero-' + set.genre, 'Género: ' + genreOf(set.genre)[0]); count('instrumento-' + set.inst, 'Instrumento: ' + INST[set.inst].n); };   // lo elegido al escuchar, descargar o filmar
+let own = false;
 async function make(show = false) { if (!img) return; dirty = false; clearTimeout(timer); stop(); read(); const id = ++job;
   const L = Engine.layout(lay()), w = Math.round(L.W * Engine.R), h = Math.round(L.H * Engine.R), c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d', {willReadFrequently: true}); drawPhoto(x, w, h); const d = x.getImageData(0, 0, w, h).data, gray = new Float32Array(w * h);
@@ -173,7 +180,7 @@ async function make(show = false) { if (!img) return; dirty = false; clearTimeou
   const [hn, hs] = set.hand.split(',').map(Number), span = Math.min(hs, INST[set.inst].span || 99), maxN = Math.min(hn, INST[set.inst].max);
   const sc = await run({id, w, h, gray, layout: lay(), opt: {maxN, span, fifths: set.fifths, cutaway: set.cutaway, style: style(), tempo: set.tempo, melody: set.melody / 100, color: Object.fromEntries(chosen().map(k => [k, 1])), music: set.music / 100, ensemble: set.mode === 'ens'},
     image: {isolate: set.isolate / 100, local: set.detail / 100, detail: set.detail / 100, contrast: set.contrast / 100, bright: 1 - set.ink / 100, invert: set.invert, alpha}});
-  if (id !== job) return; $('busy').style.display = 'none'; score = sc; if (auto) { $('tempo').value = Math.round(baseTempo() * Engine.mood(sc)); } retitle(); facts();
+  if (id !== job) return; $('busy').style.display = 'none'; score = sc; if (auto) { $('tempo').value = Math.round(baseTempo() * Engine.mood(sc)); } retitle(); facts(); if (own) count('partitura', 'Partitura creada con foto propia');
   if (view() === 'making') { Espera.set(1); const wait = Math.max(0, 2200 - performance.now() + born); await new Promise(r => setTimeout(r, wait + 700)); if (id !== job) return; go('result'); setTimeout(() => { if (view() !== 'making') Espera.stop(); }, 700); } }
 const meta = () => { const I = INST[set.inst], st = Engine.STYLES[style()], ens = set.mode === 'ens', form = st ? st.name || 'Chacona ' + MOODS[set.style][0].toLowerCase().replace(/o$/, 'a').replace(/ón$/, 'ona') : 'Retrato sonoro';
   return {title: set.title || 'Retrato', author: set.author, tempo: set.tempo, ensemble: ens, subtitle: form + ' ' + (ens ? I.ens(Engine.layout(lay()).nsys) : I.solo), word: st ? st.word || 'espressivo' : '',
@@ -292,7 +299,7 @@ async function start(from = 0) { if (!score) return; stop(); const ticket = aske
   const rv = hall(I.hall || 2), wet = ac.createGain(); if (hallNow) hallNow.forEach(n => n.disconnect()); send.disconnect(); wet.gain.value = I.wet; send.connect(rv); rv.connect(wet); wet.connect(dry); hallNow = [rv, wet];
   const {L, ens, end, q, clk, gain, t0, ts, when, strike} = band(ac, bank, from, dry, send), me = play = {gain}; let i = 0;
   me.iv = setInterval(() => { while (i < ts.length && when(ts[i]) < ac.currentTime + .5) strike(ts[i++]); }, 60);
-  $('play').textContent = 'Detener'; $('stage').classList.add('on'); navigator.wakeLock?.request('screen').then(w => play === me ? me.wake = w : w.release()).catch(() => {}); const cur = $('cursor'); cur.style.display = 'block'; let lastSys = -1;
+  count('escuchar', 'Escuchó una obra'); used(); $('play').textContent = 'Detener'; $('stage').classList.add('on'); navigator.wakeLock?.request('screen').then(w => play === me ? me.wake = w : w.release()).catch(() => {}); const cur = $('cursor'); cur.style.display = 'block'; let lastSys = -1;
   const tick = () => { if (play !== me) return; const now = clk[from] + Math.max(0, (ac.currentTime - t0) / q); let p = me.p ?? from; while (p < end && clk[p + 1] <= now) p++; me.p = p; if (now > clk[end] + 5) return stop();
     const pp = Math.min(end - 1, p), sys = ens ? 0 : Math.floor(pp / L.cols), k = $('sheet').clientWidth / L.pageW, y = (L.staffY(sys * L.group) - 1.8) * k;
     cur.style.left = (L.cx[pp % L.cols] - .7) * k + 'px'; cur.style.width = 1.4 * k + 'px'; cur.style.top = y + 'px'; cur.style.height = (ens ? L.H : L.group * Engine.PITCH) * k + 'px'; $('time').textContent = mmss(Math.min(now, clk[end]) * q) + ' / ' + mmss(total()); if (!seeking) { $('seek').value = pp / end * 1000; $('seek').style.setProperty('--p', pp / end * 100 + '%'); }
@@ -317,7 +324,7 @@ document.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { if 
 async function keep(blob, name, out) {
   try { if (dl) await dl.save({filename: name, data: blob});
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); }
-    out.textContent = 'Archivo listo: ' + name; } catch (e) { out.textContent = (e.code === 'declined' ? 'Descarga cancelada.' : e.code === 'host_unavailable' ? 'Esta app no puede guardar archivos: abrí la página en un navegador.' : 'No se pudo guardar el archivo. Volvé a intentarlo.'); } }
+    out.textContent = 'Archivo listo: ' + name; const x = name.split('.').pop(), v = x === 'mp4' || x === 'webm'; count(v ? 'guardar-video' : 'descargar-' + x, v ? 'Guardó un video' : 'Descargó ' + x.toUpperCase()); used(); } catch (e) { out.textContent = (e.code === 'declined' ? 'Descarga cancelada.' : e.code === 'host_unavailable' ? 'Esta app no puede guardar archivos: abrí la página en un navegador.' : 'No se pudo guardar el archivo. Volvé a intentarlo.'); } }
 
 // ---------- video ----------
 // Empieza pegado a las notas que suenan, se aleja y termina mostrando el rostro entero. Todo se arma en el dispositivo.
@@ -344,7 +351,7 @@ async function keep(blob, name, out) {
       let photo = null; if ($('v-photo').checked) { photo = document.createElement('canvas'); photo.width = 1100; photo.height = Math.round(1100 * L.H / L.W); const x = photo.getContext('2d'); drawPhoto(x, photo.width, photo.height); const m = x.getImageData(0, 0, photo.width, photo.height), p = m.data; for (let k = 0; k < p.length; k += 4) p[k] = p[k + 1] = p[k + 2] = p[k] * .3 + p[k + 1] * .59 + p[k + 2] * .11; x.putImageData(m, 0, 0); }
       const at = s => { const v = Math.max(0, s - .35) / q + clk[from]; let p = from; while (p < end - 1 && clk[p + 1] <= v) p++; return [p, Math.min(1, (v - clk[p]) / (clk[p + 1] - clk[p]))]; };
       const res = await Film.make({ops, L, ens, at, secs, last, sound, photo, ac, V, size: {v: [1080, 1920], c: [1080, 1080], h: [1920, 1080]}[opt('v-size')], title: meta().title, sub: meta().subtitle, signal: me.signal, tick: p => bar(.15 + .85 * p)});
-      live(); file = new File([res.blob], slug() + '.' + res.ext, {type: res.blob.type}); url = URL.createObjectURL(file); $('v-out').poster = res.poster; $('v-out').src = url; $('v-share').hidden = !!dl || !navigator.canShare?.({files: [file]}); $('v-info').textContent = `${Math.round(secs)} segundos · ${nf.format(+(file.size / 1e6).toFixed(1))} MB · ${res.ext.toUpperCase()}`; face('done');
+      live(); file = new File([res.blob], slug() + '.' + res.ext, {type: res.blob.type}); url = URL.createObjectURL(file); $('v-out').poster = res.poster; $('v-out').src = url; $('v-share').hidden = !!dl || !navigator.canShare?.({files: [file]}); $('v-info').textContent = `${Math.round(secs)} segundos · ${nf.format(+(file.size / 1e6).toFixed(1))} MB · ${res.ext.toUpperCase()}`; face('done'); count('crear-video', 'Creó un video'); used();
     } catch (e) { if (e.name !== 'AbortError') { console.warn(e); face('ask'); $('v-msg').textContent = e.message === 'sin-video' ? 'Este navegador no puede crear videos. Probá con Chrome, Edge o Safari actualizados.' : 'No se pudo crear el video. Volvé a intentarlo, o probá con una duración menor.'; } }
     finally { wake?.release().catch(() => {}); if (task === me) task = null; } };
   $('v-save').onclick = () => file && keep(file, file.name, $('v-msg')); $('v-share').onclick = () => navigator.share({files: [file], title: meta().title}).catch(() => {}); }
