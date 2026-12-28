@@ -1,5 +1,5 @@
 /* Rostro en clave: interfaz, sonido y descargas. */
-const BUILD = '14', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
+const BUILD = '15', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
 // Si el navegador guardó una página de otra versión, la vuelve a pedir una sola vez.
 if (document.documentElement.dataset.v !== BUILD && !new URLSearchParams(location.search).has('v')) location.replace(location.pathname + '?v=' + BUILD);
 else {
@@ -253,25 +253,24 @@ function pick(bank, n, v) { const at = l => l.reduce((a, b) => Math.abs(b[0] - n
   if (Math.abs(best[0] - n) > 4) for (const l of bank) { const c = at(l); if (Math.abs(c[0] - n) < Math.abs(best[0] - n)) best = c; }
   return [best[1], 2 ** ((n - best[0]) / 12 - best[1].cents / 1200)]; }
 // Sala: primeras reflexiones y una cola en la que los agudos se apagan antes que los graves
-function hall(sec) { return halls[sec] ??= (() => { const sr = ac.sampleRate, n = Math.floor(sr * (sec + .1)), ir = ac.createBuffer(2, n, sr), pre = Math.floor(sr * .022);
+const hall = sec => halls[sec] ??= room(ac, sec);
+function room(ac, sec) { const sr = ac.sampleRate, n = Math.floor(sr * (sec + .1)), ir = ac.createBuffer(2, n, sr), pre = Math.floor(sr * .022);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let a = 0, b = 0; for (let i = pre; i < n; i++) { const t = (i - pre) / sr, w = Math.random() * 2 - 1; a += (w - a) * .06; b += (w - b) * .35; d[i] = (a * 2.6 * Math.exp(-6.2 * t / sec) + (b - a) * 1.1 * Math.exp(-7.5 * t / sec) + (w - b) * .4 * Math.exp(-14 * t / sec)) * Math.min(1, t / .03); }
     for (const [ms, g] of [[11, .5], [17, .42], [23, .36], [31, .3], [41, .24], [53, .2]]) d[Math.floor(sr * (ms + c * 2.3) / 1000)] += g * (c ? -1.4 : 1.4); }
-  const v = ac.createConvolver(); v.buffer = ir; return v; })(); }
-function studio() { if (master) return; const comp = ac.createDynamicsCompressor(), lim = ac.createDynamicsCompressor(), knob = (n, o) => { for (const k in o) n[k].value = o[k]; };
+  const v = ac.createConvolver(); v.buffer = ir; return v; }
+function rig(ac, vol) { const comp = ac.createDynamicsCompressor(), lim = ac.createDynamicsCompressor(), knob = (n, o) => { for (const k in o) n[k].value = o[k]; };
   knob(comp, {threshold: -16, knee: 18, ratio: 2.5, attack: .012, release: .25}); knob(lim, {threshold: -3, knee: 0, ratio: 20, attack: .002, release: .1});
-  master = ac.createGain(); master.gain.value = loud(); comp.connect(master).connect(lim).connect(ac.destination); meter = ac.createAnalyser(); meter.fftSize = 1024; wave = new Float32Array(1024); lim.connect(meter); send = ac.createBiquadFilter(); send.type = 'highpass'; send.frequency.value = 160; dry = comp; }
+  const master = ac.createGain(); master.gain.value = vol; comp.connect(master).connect(lim).connect(ac.destination); const send = ac.createBiquadFilter(); send.type = 'highpass'; send.frequency.value = 160; return {master, lim, send, dry: comp}; }
+function studio() { if (master) return; const r = rig(ac, loud()); ({master, send, dry} = r); meter = ac.createAnalyser(); meter.fftSize = 1024; wave = new Float32Array(1024); r.lim.connect(meter); }
 function stop() { asked++; $('play').textContent = 'Escuchar'; if (!play) return; clearInterval(play.iv); cancelAnimationFrame(play.raf); play.wake?.release().catch(() => {}); const g = play.gain; g.gain.setTargetAtTime(0, ac.currentTime, .04); setTimeout(() => g.disconnect(), 400); play = null; $('stage').classList.remove('on'); $('stage').style.setProperty('--lvl', 0); $('cursor').style.display = 'none'; if (score) { $('time').textContent = '0:00 / ' + mmss(total()); $('seek').value = 0; glow(); } }
-async function start(from = 0) { if (!score) return; stop(); const ticket = asked, I = INST[set.inst]; ac ??= new (window.AudioContext || webkitAudioContext)(); try { navigator.audioSession.type = 'playback'; } catch {} ac.resume(); studio();   // en iPhone suena aunque esté en silencio
-  $('play').textContent = 'Cargando…'; let bank; try { bank = await sounds(set.inst, (a, b) => { if (ticket === asked && b > 1) $('play').textContent = `Cargando ${a}/${b}`; }); } catch { if (ticket === asked) { $('play').textContent = 'Escuchar'; say('No se pudo cargar el sonido del instrumento. Volvé a intentarlo.'); } return; }
-  if (ticket !== asked) return;
-  const rv = hall(I.hall || 2), wet = ac.createGain(); if (hallNow) hallNow.forEach(n => n.disconnect()); send.disconnect(); wet.gain.value = I.wet; send.connect(rv); rv.connect(wet); wet.connect(dry); hallNow = [rv, wet];
-  const ens = set.mode === 'ens', L = score.L, st = Engine.STYLES[style()], by = new Map(); for (const e of Out.timeline(score, ens)) if (e.t >= from) { if (!by.has(e.t)) by.set(e.t, []); by.get(e.t).push(e); }
+// Prepara la obra desde un punto dado sobre cualquier contexto de audio: el de los parlantes o el del video
+function band(ac, bank, from, dry, send, lead = .15) { const I = INST[set.inst], ens = set.mode === 'ens', L = score.L, st = Engine.STYLES[style()], by = new Map(); for (const e of Out.timeline(score, ens)) if (e.t >= from) { if (!by.has(e.t)) by.set(e.t, []); by.get(e.t).push(e); }
   const ts = [...by.keys()].sort((a, b) => a - b), end = L.cols * (ens ? 1 : L.nsys), q = 30 / set.tempo, clk = Engine.clock(score, ens), dyn = Engine.dynamics(score), pedal = I.pedal && st && !st.dry, art = !pedal && st?.art || 1, gain = ac.createGain();
-  const t0 = ac.currentTime + .15, when = t => { t = Math.min(end, t); const i = Math.floor(t), f = t - i; return t0 + (clk[i] + (f ? (clk[i + 1] - clk[i]) * f : 0) - clk[from]) * q; };
+  const t0 = ac.currentTime + lead, when = t => { t = Math.min(end, t); const i = Math.floor(t), f = t - i; return t0 + (clk[i] + (f ? (clk[i + 1] - clk[i]) * f : 0) - clk[from]) * q; };
   gain.gain.value = (ens ? .75 : 1) * (I.loop ? 1.1 : 1.35); gain.connect(dry); gain.connect(send);
-  const rows = I.rows || [[set.inst]], seats = (I.pan || [0]).map(p => { const n = ac.createStereoPanner(); n.pan.value = p; n.connect(gain); return n; }), me = play = {gain}; let i = 0;
-  me.iv = setInterval(() => { while (i < ts.length && when(ts[i]) < ac.currentTime + .5) { const at = Math.max(ac.currentTime, when(ts[i])), m = new Map();
-      for (const e of by.get(ts[i])) { const row = e.s % rows.length, names = rows[row], N = e.midi.length, tr = e.trem && I.trem;
+  const rows = I.rows || [[set.inst]], seats = (I.pan || [0]).map(p => { const n = ac.createStereoPanner(); n.pan.value = p; n.connect(gain); return n; });
+  const strike = tt => { const at = Math.max(ac.currentTime, when(tt)), m = new Map();
+      for (const e of by.get(tt)) { const row = e.s % rows.length, names = rows[row], N = e.midi.length, tr = e.trem && I.trem;
         const put = (n, k, name) => { const key = n + name + row, o = m.get(key) || {n, name, row, c: 0, v: 0, off: 0}; o.c++; o.v = Math.max(o.v, I.flat ? .7 : Engine.velocity(score, dyn, e, e.s, k)); o.off = Math.max(o.off, pedal ? Math.ceil((e.t + e.len) / 8) * 8 : e.t + (tr ? e.len : Math.max(.45, e.len * art))); m.set(key, o); };
         e.midi.forEach((n, k) => put(n, k, tr ? I.trem[row] : names[1] && (row === I.tuba ? k === N - 1 && N > 1 : k >= Math.ceil(N / 2)) ? names[1] : names[0]));
         if (I.low && row === rows.length - 1) put(e.midi[N - 1] - 12, N - 1, I.low); }   // los contrabajos doblan el bajo a la octava
@@ -281,8 +280,14 @@ async function start(from = 0) { if (!score) return; stop(); const ticket = aske
         for (const [cents, amp] of I.chorus ? [[-7, .72], [8, .72]] : [[0, 1]]) { const s = ac.createBufferSource(), a = ac.createGain(); s.buffer = smp.buf; s.playbackRate.value = rate * 2 ** (cents / 1200); a.gain.value = amp; if (smp.loop) { s.loop = true; [s.loopStart, s.loopEnd] = smp.loop; }
           s.connect(a).connect(f); s.start(t, smp.off + (cents > 0 ? .02 : 0)); s.stop(off + I.rel * 7); s.onended = () => g.disconnect(); }
         if (I.loop) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .035); } else g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, off, I.rel);
-        f.connect(g).connect(seats[Math.min(seats.length - 1, o.row)]); }
-      i++; } }, 60);
+        f.connect(g).connect(seats[Math.min(seats.length - 1, o.row)]); } };
+  return {L, ens, end, q, clk, gain, t0, ts, when, strike}; }
+async function start(from = 0) { if (!score) return; stop(); const ticket = asked, I = INST[set.inst]; ac ??= new (window.AudioContext || webkitAudioContext)(); try { navigator.audioSession.type = 'playback'; } catch {} ac.resume(); studio();   // en iPhone suena aunque esté en silencio
+  $('play').textContent = 'Cargando…'; let bank; try { bank = await sounds(set.inst, (a, b) => { if (ticket === asked && b > 1) $('play').textContent = `Cargando ${a}/${b}`; }); } catch { if (ticket === asked) { $('play').textContent = 'Escuchar'; say('No se pudo cargar el sonido del instrumento. Volvé a intentarlo.'); } return; }
+  if (ticket !== asked) return;
+  const rv = hall(I.hall || 2), wet = ac.createGain(); if (hallNow) hallNow.forEach(n => n.disconnect()); send.disconnect(); wet.gain.value = I.wet; send.connect(rv); rv.connect(wet); wet.connect(dry); hallNow = [rv, wet];
+  const {L, ens, end, q, clk, gain, t0, ts, when, strike} = band(ac, bank, from, dry, send), me = play = {gain}; let i = 0;
+  me.iv = setInterval(() => { while (i < ts.length && when(ts[i]) < ac.currentTime + .5) strike(ts[i++]); }, 60);
   $('play').textContent = 'Detener'; $('stage').classList.add('on'); navigator.wakeLock?.request('screen').then(w => play === me ? me.wake = w : w.release()).catch(() => {}); const cur = $('cursor'); cur.style.display = 'block'; let lastSys = -1;
   const tick = () => { if (play !== me) return; const now = clk[from] + Math.max(0, (ac.currentTime - t0) / q); let p = me.p ?? from; while (p < end && clk[p + 1] <= now) p++; me.p = p; if (now > clk[end] + 5) return stop();
     const pp = Math.min(end - 1, p), sys = ens ? 0 : Math.floor(pp / L.cols), k = $('sheet').clientWidth / L.pageW, y = (L.staffY(sys * L.group) - 1.8) * k;
@@ -292,7 +297,7 @@ async function start(from = 0) { if (!score) return; stop(); const ticket = aske
     me.raf = requestAnimationFrame(tick); }; tick(); }
 $('seek').oninput = () => seeking = true; $('seek').onchange = () => { seeking = false; if (score) { const L = score.L, bars = L.bars * (set.mode === 'ens' ? 1 : L.nsys); start(Math.min(bars - 1, Math.floor($('seek').value / 1000 * bars)) * 8); } };
 // teclado: espacio, +, −, 0, C y F
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('ask').open || $('obra').open || $('touch').open || /^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(e.target.tagName) || e.target.getAttribute?.('role') === 'tab') return; const b = {' ': 'play', '+': 'in', '=': 'in', '-': 'out', '0': 'fit', c: 'compare', C: 'compare', f: 'room', F: 'room'}[e.key]; if (b) { e.preventDefault(); $(b).click(); } });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('ask').open || $('obra').open || $('touch').open || $('video').open || /^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(e.target.tagName) || e.target.getAttribute?.('role') === 'tab') return; const b = {' ': 'play', '+': 'in', '=': 'in', '-': 'out', '0': 'fit', c: 'compare', C: 'compare', f: 'room', F: 'room'}[e.key]; if (b) { e.preventDefault(); $(b).click(); } });
 $('play').onclick = () => play || $('play').textContent.startsWith('Cargando') ? stop() : start();
 $('score').onclick = e => { if (!score) return; const L = score.L, r = $('score').getBoundingClientRect(), k = r.width / L.pageW, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, sys = Math.min(L.nsys - 1, Math.max(0, Math.floor((y - L.top) / (L.group * Engine.PITCH)))), bar = Math.min(L.bars - 1, Math.max(0, Math.floor((x - L.x0) / L.barW)));
   start((set.mode === 'ens' ? 0 : sys * L.cols) + bar * 8); };
@@ -304,10 +309,41 @@ document.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { if 
   if (x === 'a3' || x === 'a4') { data = Out.pdf(ops, score.L, x.toUpperCase()); ext = 'pdf'; type = 'application/pdf'; }
   else if (x === 'png') { const c = document.createElement('canvas'), L = score.L, k = Math.sqrt(15.5e6 / (L.pageW * L.pageH)); c.width = L.pageW * k; c.height = L.pageH * k; Out.canvas(c.getContext('2d'), ops, k, L); data = await new Promise(r => c.toBlob(r)); ext = 'png'; type = 'image/png'; }
   else { data = Out.zip({[slug() + '.musicxml']: new TextEncoder().encode(Out.musicxml(score, m)), [slug() + '.mid']: Out.midi(score, m)}); ext = 'zip'; type = 'application/zip'; }
-  const blob = data instanceof Blob ? data : new Blob([data], {type}); name = slug() + '.' + ext;
+  keep(data instanceof Blob ? data : new Blob([data], {type}), slug() + '.' + ext, $('saved')); });
+async function keep(blob, name, out) {
   try { if (dl) await dl.save({filename: name, data: blob});
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); }
-    $('saved').textContent = 'Archivo listo: ' + name; } catch (e) { $('saved').textContent = (e.code === 'declined' ? 'Descarga cancelada.' : e.code === 'host_unavailable' ? 'Esta app no puede guardar archivos: abrí la página en un navegador.' : 'No se pudo guardar el archivo. Volvé a intentarlo.'); } });
+    out.textContent = 'Archivo listo: ' + name; } catch (e) { out.textContent = (e.code === 'declined' ? 'Descarga cancelada.' : e.code === 'host_unavailable' ? 'Esta app no puede guardar archivos: abrí la página en un navegador.' : 'No se pudo guardar el archivo. Volvé a intentarlo.'); } }
+
+// ---------- video ----------
+// Empieza pegado a las notas que suenan, se aleja y termina mostrando el rostro entero. Todo se arma en el dispositivo.
+{ const d = $('video'), opt = n => d.querySelector(`[name=${n}]:checked`).value; let task = null, file = null, url = null;
+  const face = s => { d.dataset.s = s; }, clear = () => { if (url) URL.revokeObjectURL(url); url = file = null; $('v-out').removeAttribute('src'); $('v-out').load(); };
+  const open = () => { if (!score) return; stop(); if ($('obra').open) $('obra').close(); clear(); $('v-msg').textContent = ''; face('ask'); d.showModal(); };
+  $('open-video').onclick = $('obra-video').onclick = open; $('v-close').onclick = () => d.close(); d.onclose = () => { task?.abort(); task = null; clear(); }; d.onclick = e => { if (e.target === d && d.dataset.s !== 'work') d.close(); };
+  $('v-stop').onclick = () => { task?.abort(); task = null; face('ask'); }; $('v-again').onclick = () => { clear(); $('v-msg').textContent = ''; face('ask'); };
+  const bar = (p, t) => { $('v-bar').style.width = p * 100 + '%'; if (t) $('v-step').textContent = t; $('v-pct').textContent = Math.round(p * 100) + ' %'; };
+  $('v-go').onclick = async () => { const me = task = new AbortController(), live = () => { if (me.signal.aborted) throw new DOMException('', 'AbortError'); }; clear(); $('v-msg').textContent = ''; face('work'); bar(0, 'Preparando la música…');
+    ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); let wake; navigator.wakeLock?.request('screen').then(w => wake = w).catch(() => {});
+    try { const L = score.L, ens = set.mode === 'ens', q = 30 / set.tempo, clk = Engine.clock(score, ens), end = L.cols * (ens ? 1 : L.nsys), I = INST[set.inst], out = 2.2;
+      const secs = Math.min(+opt('v-len'), clk[end] * q + out), room0 = (secs - out) / q;
+      // el fragmento: donde la música es más continua y canta la voz de arriba, de preferencia cerca del centro del rostro
+      const hit = new Uint8Array(end + 1), sing = new Uint8Array(end + 1); for (const e of Out.timeline(score, ens)) { hit[e.t] = 1; if (e.s % L.group === 0) sing[e.t] = 1; }
+      let from = 0, top = -1e9; for (let a = 0; a < end; a += 8) { let b = a, h = 0, g = 0, gap = 0, hole = 0; while (b < end && clk[b] - clk[a] < room0) { h += hit[b]; g += sing[b]; gap = hit[b] ? 0 : gap + 1; hole = Math.max(hole, gap); b++; } if (a && clk[b] - clk[a] < room0 - .01) break;
+        const n = b - a, mid = (a + n / 2) / L.cols, v = h / n + .5 * g / n - .04 * Math.min(12, Math.max(0, hole - 2)) - (ens ? 0 : .5 * Math.abs(mid / L.nsys - .45)) - .15 * Math.abs((a % L.cols + n / 2) / L.cols - .5) - (n < L.cols && a % L.cols + n > L.cols ? .15 : 0); if (v > top) { top = v; from = a; } }
+      const bank = await sounds(set.inst); live(); bar(.03);
+      const sr = 48000, off = new OfflineAudioContext(2, Math.ceil(secs * sr), sr), r = rig(off, .9), rv = room(off, I.hall || 2), wet = off.createGain(); wet.gain.value = I.wet; r.send.connect(rv); rv.connect(wet); wet.connect(r.dry);
+      const b = band(off, bank, from, r.dry, r.send, .35), last = secs - out + .1, ts = b.ts.filter(t => b.when(t) < last); let i = 0; const upTo = s => { while (i < ts.length && b.when(ts[i]) < s) b.strike(ts[i++]); };
+      r.master.gain.setValueAtTime(.9, secs - 1.3); r.master.gain.linearRampToValueAtTime(0, secs - .05);
+      if (off.suspend) { upTo(3); for (let s = 2; s < secs - 1; s += 2) off.suspend(s).then(() => { upTo(s + 3); bar(.03 + .12 * s / secs); off.resume(); }); } else upTo(1e9);
+      const sound = await off.startRendering(); live(); bar(.15, 'Filmando la partitura…');
+      let photo = null; if ($('v-photo').checked) { photo = document.createElement('canvas'); photo.width = 1100; photo.height = Math.round(1100 * L.H / L.W); const x = photo.getContext('2d'); drawPhoto(x, photo.width, photo.height); const m = x.getImageData(0, 0, photo.width, photo.height), p = m.data; for (let k = 0; k < p.length; k += 4) p[k] = p[k + 1] = p[k + 2] = p[k] * .3 + p[k + 1] * .59 + p[k + 2] * .11; x.putImageData(m, 0, 0); }
+      const at = s => { const v = Math.max(0, s - .35) / q + clk[from]; let p = from; while (p < end - 1 && clk[p + 1] <= v) p++; return [p, Math.min(1, (v - clk[p]) / (clk[p + 1] - clk[p]))]; };
+      const res = await Film.make({ops, L, ens, at, secs, last, sound, photo, ac, V, size: {v: [1080, 1920], c: [1080, 1080], h: [1920, 1080]}[opt('v-size')], title: meta().title, sub: meta().subtitle, signal: me.signal, tick: p => bar(.15 + .85 * p)});
+      live(); file = new File([res.blob], slug() + '.' + res.ext, {type: res.blob.type}); url = URL.createObjectURL(file); $('v-out').poster = res.poster; $('v-out').src = url; $('v-share').hidden = !!dl || !navigator.canShare?.({files: [file]}); $('v-info').textContent = `${Math.round(secs)} segundos · ${nf.format(+(file.size / 1e6).toFixed(1))} MB · ${res.ext.toUpperCase()}`; face('done');
+    } catch (e) { if (e.name !== 'AbortError') { console.warn(e); face('ask'); $('v-msg').textContent = e.message === 'sin-video' ? 'Este navegador no puede crear videos. Probá con Chrome, Edge o Safari actualizados.' : 'No se pudo crear el video. Volvé a intentarlo, o probá con una duración menor.'; } }
+    finally { wake?.release().catch(() => {}); if (task === me) task = null; } };
+  $('v-save').onclick = () => file && keep(file, file.name, $('v-msg')); $('v-share').onclick = () => navigator.share({files: [file], title: meta().title}).catch(() => {}); }
 self.Rostro = {get cut() { return cut; }, get score() { return score; }};   // para pruebas
 load(SAMPLES.igea, NAMES.igea).then(() => setTimeout(() => sounds(set.inst).catch(() => {}), 1500));
 }

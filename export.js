@@ -5,11 +5,11 @@ const Out = (() => {
     for (const [o, ...a] of GLYPHS[n].p) o === 'M' ? p.moveTo(...a) : o === 'L' ? p.lineTo(...a) : o === 'C' ? p.bezierCurveTo(...a) : p.closePath();
     return paths[n] = p; }
 
-  function canvas(ctx, ops, k, L) {        // k = píxeles por espacio
-    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, L.pageW, L.pageH); ctx.fillStyle = '#000';
+  function canvas(ctx, ops, k, L, ox = 0, oy = 0) {        // k = píxeles por espacio; ox, oy: esquina desde la que se dibuja
+    const X = -ox * k, Y = -oy * k; ctx.setTransform(k, 0, 0, k, X, Y); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, L.pageW, L.pageH); ctx.fillStyle = '#000';
     for (const o of ops) {
       if (o[0] === 'r') ctx.fillRect(o[1], o[2], o[3], o[4]);
-      else if (o[0] === 'g') { ctx.setTransform(k * o[4], 0, 0, -k * o[5], k * o[2], k * o[3]); ctx.fill(glyphPath(o[1])); ctx.setTransform(k, 0, 0, k, 0, 0); }
+      else if (o[0] === 'g') { ctx.setTransform(k * o[4], 0, 0, -k * o[5], k * o[2] + X, k * o[3] + Y); ctx.fill(glyphPath(o[1])); ctx.setTransform(k, 0, 0, k, X, Y); }
       else { ctx.font = `${o[6] === 'i' ? 'italic ' : o[6] === 'b' ? 'bold ' : ''}${o[4]}px "Old Standard TT", "Times New Roman", serif`;
         ctx.textAlign = {c: 'center', r: 'right', l: 'left'}[o[5]]; ctx.fillText(o[1], o[2], o[3]); }
     }
