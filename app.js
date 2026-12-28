@@ -1,5 +1,5 @@
 /* Rostro en clave: interfaz, sonido y descargas. */
-const BUILD = '11', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
+const BUILD = '14', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
 // Si el navegador guardó una página de otra versión, la vuelve a pedir una sola vez.
 if (document.documentElement.dataset.v !== BUILD && !new URLSearchParams(location.search).has('v')) location.replace(location.pathname + '?v=' + BUILD);
 else {
@@ -23,8 +23,8 @@ const INST = {
     solo: 'para orquesta sinfónica', ens: k => `para ${k} orquestas sinfónicas`, note: 'Ocho secciones por sistema: maderas, metales y cuerdas. Vientos hasta 4 notas por sección y cuerdas hasta 5. Está escrita en do, sin transportar.'},
   coro: {n: 'Coro mixto', p: 'Coro', g: 'Grandes conjuntos', max: 4, narrow: 1, loop: 1, chorus: 1, prog: 52, rel: .25, wet: .5, hall: 3.6, solo: 'para coro mixto, sin texto', ens: k => `para ${k} coros mixtos, sin texto`, note: 'Cada nota del acorde la canta un grupo: mujeres arriba, hombres abajo. Se canta con «ah».'}};
 // género: nombre, tempo inicial, descripción (el ritmo y la armonía de cada uno están en engine.js)
-const GENRES = [['Música de concierto', {chacona: ['Chacona clásica', 66, 'Variaciones sobre un mismo bajo. Elegí también su carácter.'], barroco: ['Preludio barroco', 84, 'Corcheas parejas y círculo de quintas.'], romantico: ['Nocturno romántico', 60, 'Mucho rubato y bajo constante.'], impresionista: ['Impresionista', 58, 'Acordes con sextas y novenas, casi sin pulso.'], minimalista: ['Minimalista', 104, 'Pulso fijo y armonía que cambia despacio.']}],
-  ['Música popular', {tango: ['Tango', 104, 'Acentos en 3+3+2 y notas cortas.'], jazz: ['Jazz', 92, 'Swing, acordes con séptimas y novenas, bajo en negras.'], bossa: ['Bossa nova', 104, 'Síncopas suaves sobre un bajo regular.'], flamenco: ['Aire flamenco', 92, 'Cadencia andaluza con acentos fuertes.']}],
+const GENRES = [['Música de concierto', {chacona: ['Chacona', 66, 'Variaciones sobre un mismo bajo. Elegí también su carácter.'], barroco: ['Preludio barroco', 84, 'Corcheas parejas y círculo de quintas.'], romantico: ['Nocturno romántico', 60, 'Mucho rubato y bajo constante.'], impresionista: ['Impresionista', 58, 'Acordes con sextas y novenas, casi sin pulso.'], minimalista: ['Minimalista', 104, 'Pulso fijo y armonía que cambia despacio.']}],
+  ['Música popular', {tango: ['Tango', 104, 'Acentos en 3+3+2 y notas cortas.'], jazz: ['Jazz', 92, 'Swing, acordes con séptimas y novenas, bajo en negras.'], swing: ['Swing', 124, 'Bajo caminante, corcheas atresilladas y melodía con empuje.'], rock: ['Rock', 118, 'Acentos en 2 y 4, acordes abiertos y bajo firme.'], pop: ['Pop', 104, 'Cuatro acordes, síncopa suave y una melodía que se repite.'], balada: ['Balada', 66, 'Melodía larga sobre un acompañamiento que fluye.'], bossa: ['Bossa nova', 104, 'Síncopas suaves sobre un bajo regular.'], flamenco: ['Aire flamenco', 92, 'Cadencia andaluza con acentos fuertes.'], infantil: ['Música infantil', 104, 'Melodía sencilla por grados cercanos y acordes básicos, sin alteraciones.']}],
   ['Contemporánea', {ambient: ['Ambient', 48, 'Notas largas y armonía suspendida.'], libre: ['Solo la imagen', 66, 'Sin guía armónica: las notas salen únicamente de la foto.']}]];
 // carácter de la chacona: nombre y tempo inicial
 const MOODS = {nostalgico: ['Nostálgico', 66], melancolico: ['Melancólico', 54], tierno: ['Tierno', 60], sereno: ['Sereno', 58], onirico: ['Onírico', 56], luminoso: ['Luminoso', 76], jugueton: ['Juguetón', 108], heroico: ['Heroico', 92], solemne: ['Solemne', 50], dramatico: ['Dramático', 96], inquieto: ['Inquieto', 88], misterioso: ['Misterioso', 60]};
@@ -32,21 +32,24 @@ const MOODS = {nostalgico: ['Nostálgico', 66], melancolico: ['Melancólico', 54
 const LEVELS = {no: [], sutil: ['dominantes', 'prestamo', 'retardos'], marcado: ['dominantes', 'prestamo', 'retardos', 'tritono', 'tonicizacion', 'polirritmia'], experimental: Object.keys(Engine.RESOURCES)};
 const RES = [['Sin cambiar de tonalidad', ['dominantes', 'prestamo', 'tritono', 'retardos']], ['Cambios de centro o de pulso', ['tonicizacion', 'metrica', 'polirritmia']], ['Fuera del sistema tonal', ['cuartal', 'politonal', 'atonal']]];
 const genreOf = k => GENRES.map(g => g[1][k]).find(Boolean), style = () => set.genre === 'chacona' ? set.style : set.genre;
-const DEF = {inst: 'piano', genre: 'chacona', vol: 80, color: 'sutil', staves: 40, ink: 58, contrast: 70, detail: 70, isolate: 30, cutaway: false, invert: false, mode: 'solo', style: 'nostalgico', music: 40, hand: '5,8', fifths: -5, tempo: 66, title: 'Retrato', author: ''};
-const touch = matchMedia('(pointer:coarse)').matches, narrow = matchMedia('(max-width:719px)');
+const DEF = {inst: 'piano', genre: 'chacona', vol: 80, melody: 65, color: 'sutil', staves: 40, ink: 58, contrast: 70, detail: 70, isolate: 30, cutaway: false, invert: false, mode: 'solo', style: 'nostalgico', music: 40, hand: '5,8', fifths: -5, tempo: 66, title: 'Retrato', author: ''};
+const touch = matchMedia('(pointer:coarse)').matches, narrow = matchMedia('(max-width:759px)');
 let saved = {}; try { saved = JSON.parse(localStorage.getItem('rostro-en-clave') || '{}'); } catch {}
 const set = {...DEF, ...(touch && narrow.matches ? {staves: 32} : {}), ...saved};   // en el celular arranca con notas un poco más grandes
 const groups = (sel, list) => sel.replaceChildren(...list.map(([label, items]) => { const g = document.createElement('optgroup'); g.label = label; g.append(...items.map(([v, n]) => new Option(n, v))); return g; }));
 groups($('inst'), [...new Set(Object.values(INST).map(v => v.g))].map(g => [g, Object.entries(INST).filter(e => e[1].g === g).map(([k, v]) => [k, v.n])]));
 groups($('genre'), GENRES.map(([n, o]) => [n, Object.entries(o).map(([k, v]) => [k, v[0]])]));
 $('style').replaceChildren(...Object.entries(MOODS).map(([k, v]) => new Option(v[0], k))); if (!MOODS[set.style]) set.style = 'nostalgico';
+// detalle: pentagramas por página y compases que entran en cada línea
+const sizes = f => { const o = [24, 32, 40, 48].map(n => [n, `${Engine.layout({staves: n, fifths: f}).bars} compases, ${n} pentagramas`]), s = $('staves'); if (!s.options.length) s.replaceChildren(...o.map(([n, x]) => new Option(x, n))); else o.forEach(([, x], i) => { if (s.options[i].text !== x) s.options[i].text = x; }); };
+sizes(set.fifths);
 if (!INST[set.inst]) set.inst = 'piano'; if (set.style === 'libre') { set.style = 'nostalgico'; set.genre = 'libre'; } if (!genreOf(set.genre)) set.genre = 'chacona';
 $('res').replaceChildren(...RES.map(([n, ks]) => { const f = document.createElement('fieldset'), l = document.createElement('legend'); l.textContent = n; f.append(l, ...ks.map(k => { const a = document.createElement('label'), i = document.createElement('input'); a.className = 'k'; i.type = 'checkbox'; i.id = 'r-' + k; a.append(i, Engine.RESOURCES[k]); return a; })); return f; }));
 const chosen = () => Object.keys(Engine.RESOURCES).filter(k => $('r-' + k).checked), mark = list => Object.keys(Engine.RESOURCES).forEach(k => $('r-' + k).checked = list.includes(k));
 mark(LEVELS[set.color] || saved.mine || LEVELS.sutil);
 for (const k in DEF) { const e = $(k); if (e.type === 'checkbox') e.checked = !!set[k]; else e.value = set[k]; }
 const read = () => { for (const k in DEF) { const e = $(k); set[k] = e.type === 'checkbox' ? e.checked : typeof DEF[k] === 'number' ? +e.value : e.value; }
-  for (const k of ['ink', 'contrast', 'detail', 'isolate', 'tempo', 'music']) $(k + '-o').textContent = set[k]; $('inst-note').textContent = INST[set.inst].note; $('genre-note').textContent = genreOf(set.genre)[2]; $('mood').hidden = set.genre !== 'chacona'; $('mus').hidden = set.genre === 'libre'; $('color-box').hidden = set.genre === 'libre'; queueMicrotask(glow); $('zoom-o').textContent = Math.round(crop.z * 100) + ' %';
+  for (const k of ['ink', 'contrast', 'detail', 'isolate', 'tempo', 'music', 'melody']) $(k + '-o').textContent = set[k]; $('inst-note').textContent = INST[set.inst].note; $('genre-note').textContent = genreOf(set.genre)[2]; $('mood').hidden = set.genre !== 'chacona'; $('mel').hidden = set.genre === 'libre'; $('mus').hidden = set.genre === 'libre'; $('color-box').hidden = $('res-box').hidden = set.genre === 'libre'; queueMicrotask(glow); sizes(set.fifths); $('zoom-o').textContent = Math.round(crop.z * 100) + ' %';
   try { localStorage.setItem('rostro-en-clave', JSON.stringify({...set, mine: chosen()})); } catch {} };
 // luz: cada barra lleva encendido el tramo recorrido
 const glow = () => document.querySelectorAll('input[type=range]').forEach(e => e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min) * 100 + '%'));
@@ -88,10 +91,11 @@ async function load(src, name) { stop(); $('msg').classList.remove('bad');
   autoCrop();
   if (!name) { say('Separando a la persona del fondo…'); try { await getCut(); } catch (e) { console.warn(e); } if (img !== me) return;
     if (cut) await ask(); if (img !== me) return; }
-  make(); }
+  if (narrow.matches && view() === 'compose' && booted) { dirty = true; return say('Foto lista. Elegí el instrumento y tocá «Crear partitura».'); }
+  await make(!!booted); booted = true; }
 // ---------- fondo ----------
 let cutter = null, model = null;
-function setBg(v) { bg = v; $('bg-' + v).checked = true; }
+function setBg(v) { bg = v; $('bg-' + v).checked = true; $('bg').dataset.v = v; $('retouch').hidden = v !== 'sin'; }
 async function masks(inputs) { // en un Worker si se puede
   model ??= await (await fetch('recorte-modelo.json' + V)).json();
   return new Promise(res => { const local = () => setTimeout(() => res(inputs.map(i => Recorte.run(model, i))), 30), id = Math.random();
@@ -100,67 +104,83 @@ async function masks(inputs) { // en un Worker si se puede
     cutter.postMessage({id, m: cutter.fresh ? model : null, inputs}); cutter.fresh = false; }); }
 async function getCut() { if (cut || !img) return; const src = img, N = Recorte.N, k = Math.min(1, 1100 / Math.max(src.width, src.height)), w = Math.round(src.width * k), h = Math.round(src.height * k);
   const canvas = (a, b) => { const c = document.createElement('canvas'); c.width = a; c.height = b; return [c, c.getContext('2d', {willReadFrequently: true})]; };
-  // dos miradas: la foto entera y un cuadrado alrededor del rostro, que da un borde más fino
-  const views = [[0, 0, src.width, src.height]]; if (face) { const d = Math.min(face.s * src.width * 3.2, Math.max(src.width, src.height)); views.push([face.x * src.width - d / 2, face.y * src.height - d * .42, d, d]); }
-  const inputs = views.map(([x, y, a, b]) => { const [, g] = canvas(N, N); g.fillStyle = '#888'; g.fillRect(0, 0, N, N); g.imageSmoothingQuality = 'high'; g.drawImage(src, -x * N / a, -y * N / b, src.width * N / a, src.height * N / b); const d = g.getImageData(0, 0, N, N).data, f = new Float32Array(N * N * 3); for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) f[i * 3 + c] = d[i * 4 + c] / 255; return f; });
-  const out = await masks(inputs); if (img !== src) return;
+  // varias miradas: la foto entera y dos cuadrados alrededor del rostro, cada una también en espejo; lo que no convence a la mayoría es fondo
+  const views = [[0, 0, src.width, src.height]]; if (face) for (const z of [3.4, 2.3]) { const d = Math.min(face.s * src.width * z, Math.max(src.width, src.height)); views.push([face.x * src.width - d / 2, face.y * src.height - d * (z > 3 ? .42 : .46), d, d]); }
+  const inputs = views.flatMap(([x, y, a, b]) => [0, 1].map(flip => { const [, g] = canvas(N, N); g.fillStyle = '#888'; g.fillRect(0, 0, N, N); if (flip) { g.translate(N, 0); g.scale(-1, 1); } g.imageSmoothingQuality = 'high'; g.drawImage(src, -x * N / a, -y * N / b, src.width * N / a, src.height * N / b); const d = g.getImageData(0, 0, N, N).data, f = new Float32Array(N * N * 3); for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) f[i * 3 + c] = d[i * 4 + c] / 255; return f; }));
+  const raw = await masks(inputs); if (img !== src) return;
+  const out = views.map((_, k) => { const a = raw[k * 2], b = raw[k * 2 + 1], o = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) o[y * N + x] = (a[y * N + x] + b[y * N + N - 1 - x]) / 2; return o; });
   const at = (m, u, v) => { u = Math.min(N - 1.001, Math.max(0, u * N - .5)); v = Math.min(N - 1.001, Math.max(0, v * N - .5)); const x = u | 0, y = v | 0, a = u - x, b = v - y, i = y * N + x; return (m[i] * (1 - a) + m[i + 1] * a) * (1 - b) + (m[i + N] * (1 - a) + m[i + N + 1] * a) * b; };
-  let p = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let q = at(out[0], (x + .5) / w, (y + .5) / h);
-    if (views[1]) { const [X, Y, d] = views[1], u = ((x + .5) / k - X) / d, v = ((y + .5) / k - Y) / d, e = Math.min(u, 1 - u, v, 1 - v); if (e > 0) { const f = Math.min(1, e * 12); q = q * (1 - f) + at(out[1], u, v) * f; } } p[y * w + x] = q; }
+  let p = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; views.forEach(([X, Y, a, b], i) => { const u = ((x + .5) / k - X) / a, v = ((y + .5) / k - Y) / b, e = i ? Math.min(1, Math.max(0, Math.min(u, 1 - u, v, 1 - v) * 12)) * (1.4 + i * .5) : 1; if (e > 0) { s += at(out[i], u, v) * e; n += e; } }); p[y * w + x] = s / n; }
   const [ph, g] = canvas(w, h); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h); const im = g.getImageData(0, 0, w, h), gray = new Float32Array(w * h); for (let i = 0; i < w * h; i++) gray[i] = (im.data[i * 4] * .3 + im.data[i * 4 + 1] * .59 + im.data[i * 4 + 2] * .11) / 255;
   p = Recorte.keep(Recorte.refine(gray, p, w, h), w, h, face); let sum = 0; for (const v of p) sum += v; if (sum < w * h * .02) return;
   const [ac, ag] = canvas(w, h), ai = ag.createImageData(w, h); for (let i = 0; i < w * h; i++) { ai.data[i * 4 + 3] = Math.round(p[i] * 255); } ag.putImageData(ai, 0, 0);   // negro con transparencia
-  const [cc, cg] = canvas(src.width, src.height); cg.imageSmoothingQuality = 'high'; cg.drawImage(ac, 0, 0, src.width, src.height); cg.globalCompositeOperation = 'source-in'; cg.drawImage(src, 0, 0); cg.globalCompositeOperation = 'destination-over'; cg.fillStyle = '#fff'; cg.fillRect(0, 0, src.width, src.height);
-  cut = {img: cc, alpha: ac}; }
+  const [cc] = canvas(src.width, src.height); cut = {img: cc, alpha: ac}; compose(); }
+// arma la foto recortada sobre blanco a partir de la máscara
+function compose() { const c = cut.img, g = c.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(cut.alpha, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.drawImage(img, 0, 0); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+// retoque a mano: borra restos de fondo o recupera partes de la persona
+function retouch() { return new Promise(res => { const d = $('touch'), c = $('t-canvas'), x = c.getContext('2d'), a = cut.alpha, g = a.getContext('2d'), k = Math.min(1, 1000 / Math.max(img.width, img.height)), past = []; c.width = img.width * k; c.height = img.height * k; let last = null;
+  const show = () => { x.clearRect(0, 0, c.width, c.height); x.drawImage(cut.img, 0, 0, c.width, c.height); x.globalAlpha = .22; x.drawImage(img, 0, 0, c.width, c.height); x.globalAlpha = 1; $('t-undo').disabled = !past.length; };   // lo quitado se ve apenas, como guía
+  const spot = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * a.width, (e.clientY - r.top) / r.height * a.height, $('t-size').value / r.width * a.width]; };
+  const dab = e => { const [X, Y, w] = spot(e); g.save(); g.globalCompositeOperation = $('t-erase').checked ? 'destination-out' : 'source-over'; g.lineCap = 'round'; g.lineWidth = w; g.shadowColor = g.strokeStyle = '#000'; g.shadowBlur = w * .12; g.beginPath(); g.moveTo(...(last || [X - .01, Y])); g.lineTo(X, Y); g.stroke(); g.restore(); last = [X, Y]; compose(); show(); };
+  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); const s = document.createElement('canvas'); s.width = a.width; s.height = a.height; s.getContext('2d').drawImage(a, 0, 0); past.push(s); if (past.length > 12) past.shift(); last = null; dab(e); c.onpointermove = dab; };
+  c.onpointerup = c.onpointercancel = () => { c.onpointermove = null; };
+  $('t-undo').onclick = () => { const s = past.pop(); if (s) { g.clearRect(0, 0, a.width, a.height); g.drawImage(s, 0, 0); compose(); show(); } };
+  $('t-done').onclick = () => d.close(); d.onclose = () => { preview(); res(); }; show(); d.showModal(); }); }
+$('retouch').onclick = async () => { if (!cut) return; await retouch(); setBg('sin'); later(); };
 function ask() { return new Promise(res => { const L = Engine.layout(lay()); for (const [id, s] of [['p-con', img], ['p-sin', cut.img]]) { const c = $(id); c.width = 480; c.height = Math.round(480 * L.H / L.W); drawPhoto(c.getContext('2d'), c.width, c.height, s); }
   const d = $('ask'), end = v => { setBg(v); d.onclose = null; if (d.open) d.close(); preview(); res(); };
-  $('ask-con').onclick = () => end('con'); $('ask-sin').onclick = () => end('sin'); d.onclose = () => end('con'); if (d.open) d.close(); d.showModal(); }); }
+  $('ask-con').onclick = () => end('con'); $('ask-sin').onclick = () => end('sin'); $('ask-touch').onclick = async () => { d.onclose = null; d.close(); await retouch(); end('sin'); }; d.onclose = () => end('con'); if (d.open) d.close(); d.showModal(); }); }
 $('bg').addEventListener('change', async e => { const v = e.target.value; if (v === 'sin' && !cut) { say('Separando a la persona del fondo…'); const me = img; try { await getCut(); } catch (x) { console.warn(x); } if (img !== me) return;
     if (!cut) { setBg('con'); return say('No pude separar a la persona del fondo en esta foto. Probá con otra o usá «Desvanecer los bordes».'); } }
-  setBg(v); preview(); make(); });
+  setBg(v); preview(); later(); });
 const takeFile = f => { if (!f) return; kind = f.type + ' ' + f.name; const u = URL.createObjectURL(f); load(u).finally(() => URL.revokeObjectURL(u)); };
 $('photo-input').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
 addEventListener('dragover', e => { e.preventDefault(); if ([...e.dataTransfer.types].includes('Files')) document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); takeFile(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) takeFile(f); });
 const NAMES = {igea: 'una escultura griega antigua', nefertiti: 'el busto de Nefertiti'};
 document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => load(SAMPLES[b.dataset.s], NAMES[b.dataset.s]));
-$('auto').onclick = () => { autoCrop(); make(); };
+$('auto').onclick = () => { autoCrop(); later(); };
 $('crop').onpointerdown = e => { const c = $('crop'); c.setPointerCapture(e.pointerId); let px = e.clientX, py = e.clientY;
   c.onpointermove = m => { const r = c.getBoundingClientRect(), s = Math.max(r.width / img.width, r.height / img.height) * crop.z; crop.x -= (m.clientX - px) / s / img.width; crop.y -= (m.clientY - py) / s / img.height; px = m.clientX; py = m.clientY; preview(); };
   c.onpointerup = c.onpointercancel = () => { c.onpointermove = c.onpointerup = c.onpointercancel = null; later(); }; };
 $('zoom').oninput = e => { crop.z = Math.pow(8, e.target.value / 100); preview(); later(); };
 
 // ---------- generar ----------
-let timer; const later = () => { clearTimeout(timer); timer = setTimeout(make, 450); };
+let timer; // en el celular, mientras se compone no se recalcula: se hace todo junto al tocar «Crear partitura»
+let dirty = false, booted = false; const view = () => $('app').dataset.view, go = v => { $('app').dataset.view = v; if (v === 'result') requestAnimationFrame(() => paint()); };
+const later = () => { clearTimeout(timer); if (narrow.matches && view() === 'compose') { dirty = true; return; } timer = setTimeout(() => make(), 450); };
 let worker = null;
 function run(msg) { // el trabajo pesado va en un Worker; si no se puede, en la página
   return new Promise(async res => {
     const local = () => setTimeout(() => { const L = Engine.layout(msg.layout); res(Engine.compose(L, Engine.prepare(msg.gray, msg.w, msg.h, msg.image), msg.opt)); }, 30);
     if (worker) worker.terminate(); worker = null;
     try { worker = new Worker('engine.js' + V); } catch { return local(); }
-    worker.onmessage = e => { if (e.data.sc) { const s = e.data.sc; s.L = {...Engine.layout(msg.layout), ...s.L}; res(s); } else $('busy').firstChild.style.width = 10 + e.data.p * 90 + '%'; };
+    worker.onmessage = e => { if (e.data.sc) { const s = e.data.sc; s.L = {...Engine.layout(msg.layout), ...s.L}; res(s); } else { $('busy').firstChild.style.width = 10 + e.data.p * 90 + '%'; if (Espera.on) { Espera.set(.06 + e.data.p * .9); phase(e.data.p); } } };
     worker.onerror = e => { e.preventDefault(); worker = null; local(); };
     worker.postMessage(msg);
   });
 }
-async function make() { if (!img) return; clearTimeout(timer); stop(); read(); const id = ++job;
+const phase = p => $('phase').textContent = p < .2 ? 'Mirando el rostro…' : p < .55 ? 'Eligiendo los acordes…' : 'Escribiendo las notas…';
+async function make(show = false) { if (!img) return; dirty = false; clearTimeout(timer); stop(); read(); const id = ++job;
   const L = Engine.layout(lay()), w = Math.round(L.W * Engine.R), h = Math.round(L.H * Engine.R), c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d', {willReadFrequently: true}); drawPhoto(x, w, h); const d = x.getImageData(0, 0, w, h).data, gray = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) gray[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255;
   let alpha = null; if (bg === 'sin' && cut) { x.clearRect(0, 0, w, h); drawPhoto(x, w, h, cut.alpha, 'transparent'); const q = x.getImageData(0, 0, w, h).data; alpha = new Float32Array(w * h); for (let i = 0; i < w * h; i++) alpha[i] = q[i * 4 + 3] / 255; }
+  const born = performance.now(); if (show) { const c = $('crop'); phase(0); go('making'); Espera.start(c); Espera.set(.05); }
   $('busy').style.display = 'block'; $('busy').firstChild.style.width = '6%'; say('Escribiendo las notas…');
   const [hn, hs] = set.hand.split(',').map(Number), span = Math.min(hs, INST[set.inst].span || 99), maxN = Math.min(hn, INST[set.inst].max);
-  const sc = await run({id, w, h, gray, layout: lay(), opt: {maxN, span, fifths: set.fifths, cutaway: set.cutaway, style: style(), tempo: set.tempo, color: Object.fromEntries(chosen().map(k => [k, 1])), music: set.music / 100, ensemble: set.mode === 'ens'},
+  const sc = await run({id, w, h, gray, layout: lay(), opt: {maxN, span, fifths: set.fifths, cutaway: set.cutaway, style: style(), tempo: set.tempo, melody: set.melody / 100, color: Object.fromEntries(chosen().map(k => [k, 1])), music: set.music / 100, ensemble: set.mode === 'ens'},
     image: {isolate: set.isolate / 100, local: set.detail / 100, detail: set.detail / 100, contrast: set.contrast / 100, bright: 1 - set.ink / 100, invert: set.invert, alpha}});
-  if (id !== job) return; $('busy').style.display = 'none'; score = sc; retitle(); facts(); }
+  if (id !== job) return; $('busy').style.display = 'none'; score = sc; retitle(); facts();
+  if (view() === 'making') { Espera.set(1); const wait = Math.max(0, 2200 - performance.now() + born); await new Promise(r => setTimeout(r, wait + 700)); if (id !== job) return; go('result'); setTimeout(() => { if (view() !== 'making') Espera.stop(); }, 700); } }
 const meta = () => { const I = INST[set.inst], st = Engine.STYLES[style()], ens = set.mode === 'ens', form = st ? st.name || 'Chacona ' + MOODS[set.style][0].toLowerCase().replace(/o$/, 'a').replace(/ón$/, 'ona') : 'Retrato sonoro';
   return {title: set.title || 'Retrato', author: set.author, tempo: set.tempo, ensemble: ens, subtitle: form + ' ' + (ens ? I.ens(Engine.layout(lay()).nsys) : I.solo), word: st ? st.word || 'espressivo' : '',
     part: I.p || I.n, parts: I.parts, abbr: I.abbr, program: I.prog, programs: I.progs, pedal: !!(['piano', 'rhodes'].includes(set.inst) && st && !st.dry), flat: !!I.flat,
     footer: ens ? 'Todos leen la página a la vez, de izquierda a derecha.' : 'Se lee como cualquier partitura: de izquierda a derecha y de arriba hacia abajo.'}; };
-function retitle() { if (!score) return; read(); score.opt.tempo = set.tempo; ops = Engine.draw(score, meta()); paint(); }
+function retitle() { if (!score) return; read(); score.opt.tempo = set.tempo; score.opt.melody = set.melody / 100; ops = Engine.draw(score, meta()); paint(); }
 
 // ---------- pantalla ----------
-let zoom = 0; const wide = matchMedia('(min-width:720px)');   // zoom 0 = hoja entera
+let zoom = 0; const wide = matchMedia('(min-width:760px)');   // zoom 0 = hoja entera
 function paint() { if (!score) return; const L = score.L, v = $('view'), full = document.fullscreenElement || wide.matches, room = innerHeight < 521 ? 20 : full ? 56 : 24, byW = v.clientWidth - room, fitW = Math.max(120, Math.min(byW, (v.clientHeight - room) / Math.SQRT2)), w = zoom ? zoom * L.pageW : fitW, h = w * L.pageH / L.pageW;
   $('stage').classList.toggle('zoomed', zoom > 0);
   $('sheet').style.width = w + 'px'; $('sheet').style.height = h + 'px';
@@ -185,27 +205,33 @@ $('compare').onclick = () => { const b = $('compare'); b.setAttribute('aria-pres
 $('room').onclick = async () => { const solo = on => { $('app').classList.toggle('solo', on); $('room').textContent = on ? 'Salir' : 'Modo sala'; zoom = 0; paint(); }; if ($('app').classList.contains('solo')) return solo(false);   // sin pantalla completa disponible, la obra ocupa toda la página
   try { document.fullscreenElement ? await document.exitFullscreen() : await $('stage').requestFullscreen(); } catch { solo(true); } };
 document.addEventListener('fullscreenchange', () => { zoom = 0; $('room').textContent = document.fullscreenElement ? 'Salir' : 'Modo sala'; paint(); });
-const tabs = [...document.querySelectorAll('[role=tab]')], show = t => ($('panel').dataset.tab = t.getAttribute('aria-controls'), tabs).forEach(b => { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; });
-tabs.forEach((b, i) => { b.onclick = () => { const p = $('panel'); if (narrow.matches) { const same = b.getAttribute('aria-selected') === 'true'; p.classList.toggle('open', !(same && p.classList.contains('open'))); } show(b); }; b.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; show(n); n.focus(); } }; });
+$('back').onclick = () => { stop(); go('compose'); };
+$('create').onclick = () => { if (narrow.matches && !dirty && score) return go('result'); make(true); };
+const any = a => a[Math.floor(Math.random() * a.length)];
+$('luck').onclick = () => { $('inst').value = any(Object.keys(INST)); $('genre').value = any(GENRES.flatMap(g => Object.keys(g[1])).filter(k => k !== 'libre')); $('style').value = any(Object.keys(MOODS)); $('fifths').value = any([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4]);
+  $('tempo').value = $('genre').value === 'chacona' ? MOODS[$('style').value][1] : genreOf($('genre').value)[1]; make(true); };
+$('open-obra').onclick = () => { $('saved').textContent = ''; $('obra').showModal(); }; $('obra').onclick = e => { if (e.target === $('obra')) $('obra').close(); };
+narrow.addEventListener('change', () => { if (!narrow.matches && view() === 'compose') go('result'); });
+if (narrow.matches) go('compose');
 
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const total = () => Engine.clock(score, set.mode === 'ens').at(-1) * 30 / set.tempo;
 function facts() { if (!score) return; const r = Engine.report(score), ok = !r.bad && !r.cross && !r.hard, chamber = INST[set.inst].kind, SP = {8: 'octava', 9: 'novena', 7: 'séptima', 6: 'sexta', 5: 'quinta'}[r.maxSpan] || 'cuarta';
-  const list = [[nf.format(r.notes), 'notas'], [mmss(total()), 'duración'], [r.maxN, 'notas por pentagrama a la vez, como máximo'], [SP, 'mayor apertura de un acorde'], [nf.format(+(set.tempo / 30).toFixed(1)), 'acordes por segundo, como máximo']];
+  const list = [[nf.format(r.notes), 'notas'], [score.L.S, 'pentagramas'], [score.L.bars, 'compases por línea'], [nf.format(set.mode === 'ens' ? score.L.bars : r.bars), 'compases en total'], [mmss(total()), 'duración'], [r.maxN, 'notas por pentagrama a la vez, como máximo'], [SP, 'mayor apertura de un acorde'], [nf.format(+(set.tempo / 30).toFixed(1)), 'acordes por segundo, como máximo']];
   if (set.genre !== 'libre') list.push([Math.round(r.inside * 100) + ' %', 'de las notas, dentro del acorde']);
   $('facts').replaceChildren(...list.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = b; v.textContent = a; d.append(t, v); return d; }));
   $('verdict').textContent = ok ? 'Revisado: todos los compases suman 4/4' + (chamber === 'symphony' ? ', y cada nota está en el registro de su sección y tiene quién la toque' : chamber ? ' y cada acorde se puede digitar en la afinación del instrumento' : ', las manos no se cruzan y cada acorde respeta el instrumento y el alcance elegidos') + (chamber === 'symphony' ? '. Los contrabajos suenan una octava más abajo de lo escrito.' : '. Para que sea más cómoda, bajá el tempo o el alcance.') : 'Hay compases por corregir en esta versión.';
   $('work').textContent = meta().title; $('work-sub').textContent = meta().subtitle; $('work-data').textContent = `${nf.format(r.notes)} notas · ${mmss(total())} · negra = ${set.tempo}`;
   const H = Object.entries(r.heard); $('heard-box').hidden = !H.length;
   $('heard').replaceChildren(...H.map(([k, l]) => { const b = document.createElement('button'), n = document.createElement('span'), w = document.createElement('small'), [y, c] = l[Math.floor(l.length / 2)], ens = set.mode === 'ens'; n.textContent = Engine.RESOURCES[k];
-    w.textContent = (ens ? '' : `sistema ${y + 1}, `) + `compás ${c + 1}` + (l.length > 1 ? ` · ${l.length} veces` : ''); b.append(n, w); b.setAttribute('aria-label', `Escuchar ${n.textContent}, ${w.textContent}`); w.textContent = (ens ? '' : `sist. ${y + 1}, `) + `c. ${c + 1}` + (l.length > 1 ? ` · ${l.length}×` : ''); b.onclick = () => start((ens ? 0 : y * score.L.cols) + Math.max(0, c - 1) * 8); return b; }));
+    w.textContent = (ens ? '' : `sistema ${y + 1}, `) + `compás ${c + 1}` + (l.length > 1 ? ` · ${l.length} veces` : ''); b.append(n, w); b.setAttribute('aria-label', `Escuchar ${n.textContent}, ${w.textContent}`); w.textContent = (ens ? '' : `sist. ${y + 1}, `) + `c. ${c + 1}` + (l.length > 1 ? ` · ${l.length}×` : ''); b.onclick = () => { $('obra').close(); start((ens ? 0 : y * score.L.cols) + Math.max(0, c - 1) * 8); }; return b; }));
   $('time').textContent = '0:00 / ' + mmss(total()); $('seek').value = 0; say(warn + (warn ? '' : 'Lista. Tocá cualquier compás para escuchar desde ahí.')); }
 
 $('genre').addEventListener('input', () => { $('tempo').value = $('genre').value === 'chacona' ? MOODS[set.style][1] : genreOf($('genre').value)[1]; stop(); });
 $('color').addEventListener('input', () => { const v = $('color').value; if (LEVELS[v]) mark(LEVELS[v]); else $('res-box').open = true; later(); });
 $('res').addEventListener('change', () => { const c = chosen().sort().join(); $('color').value = Object.keys(LEVELS).find(k => [...LEVELS[k]].sort().join() === c) || 'propio'; later(); });
 $('style').addEventListener('input', () => { $('tempo').value = MOODS[$('style').value][1]; stop(); });
-for (const k of ['staves', 'ink', 'contrast', 'detail', 'isolate', 'cutaway', 'invert', 'hand', 'fifths', 'style', 'genre', 'music', 'mode', 'inst']) $(k).addEventListener('input', () => { read(); if (k === 'staves' || k === 'fifths') preview(); later(); });
+for (const k of ['staves', 'ink', 'contrast', 'detail', 'isolate', 'cutaway', 'invert', 'hand', 'fifths', 'style', 'genre', 'music', 'melody', 'mode', 'inst']) $(k).addEventListener('input', () => { read(); if (k === 'staves' || k === 'fifths') preview(); later(); });
 $('mode').addEventListener('input', stop); $('vol').addEventListener('input', () => { read(); if (master) master.gain.setTargetAtTime(loud(), ac.currentTime, .03); }); $('inst').addEventListener('input', () => { stop(); sounds(set.inst).catch(() => {}); });
 for (const k of ['title', 'author', 'tempo']) $(k).addEventListener('input', () => { stop(); retitle(); facts(); });
 
@@ -265,9 +291,8 @@ async function start(from = 0) { if (!score) return; stop(); const ticket = aske
     if (sys !== lastSys) { lastSys = sys; const v = $('view'); if (zoom && !ens && (y < v.scrollTop || y + 90 > v.scrollTop + v.clientHeight)) v.scrollTop = y - 40; }
     me.raf = requestAnimationFrame(tick); }; tick(); }
 $('seek').oninput = () => seeking = true; $('seek').onchange = () => { seeking = false; if (score) { const L = score.L, bars = L.bars * (set.mode === 'ens' ? 1 : L.nsys); start(Math.min(bars - 1, Math.floor($('seek').value / 1000 * bars)) * 8); } };
-$('shut').onclick = () => $('panel').classList.remove('open');
 // teclado: espacio, +, −, 0, C y F
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('ask').open || /^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(e.target.tagName) || e.target.getAttribute?.('role') === 'tab') return; const b = {' ': 'play', '+': 'in', '=': 'in', '-': 'out', '0': 'fit', c: 'compare', C: 'compare', f: 'room', F: 'room'}[e.key]; if (b) { e.preventDefault(); $(b).click(); } });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('ask').open || $('obra').open || $('touch').open || /^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(e.target.tagName) || e.target.getAttribute?.('role') === 'tab') return; const b = {' ': 'play', '+': 'in', '=': 'in', '-': 'out', '0': 'fit', c: 'compare', C: 'compare', f: 'room', F: 'room'}[e.key]; if (b) { e.preventDefault(); $(b).click(); } });
 $('play').onclick = () => play || $('play').textContent.startsWith('Cargando') ? stop() : start();
 $('score').onclick = e => { if (!score) return; const L = score.L, r = $('score').getBoundingClientRect(), k = r.width / L.pageW, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, sys = Math.min(L.nsys - 1, Math.max(0, Math.floor((y - L.top) / (L.group * Engine.PITCH)))), bar = Math.min(L.bars - 1, Math.max(0, Math.floor((x - L.x0) / L.barW)));
   start((set.mode === 'ens' ? 0 : sys * L.cols) + bar * 8); };
@@ -282,6 +307,7 @@ document.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { if 
   const blob = data instanceof Blob ? data : new Blob([data], {type}); name = slug() + '.' + ext;
   try { if (dl) await dl.save({filename: name, data: blob});
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); }
-    say('Archivo listo: ' + name); } catch (e) { say(e.code === 'declined' ? 'Descarga cancelada.' : e.code === 'host_unavailable' ? 'Esta app no puede guardar archivos: abrí la página en un navegador.' : 'No se pudo guardar el archivo. Volvé a intentarlo.'); } });
+    $('saved').textContent = 'Archivo listo: ' + name; } catch (e) { $('saved').textContent = (e.code === 'declined' ? 'Descarga cancelada.' : e.code === 'host_unavailable' ? 'Esta app no puede guardar archivos: abrí la página en un navegador.' : 'No se pudo guardar el archivo. Volvé a intentarlo.'); } });
+self.Rostro = {get cut() { return cut; }, get score() { return score; }};   // para pruebas
 load(SAMPLES.igea, NAMES.igea).then(() => setTimeout(() => sounds(set.inst).catch(() => {}), 1500));
 }

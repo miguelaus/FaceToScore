@@ -44,14 +44,18 @@ const Recorte = (() => {
   function refine(gray, p, w, h) { const r = Math.max(2, Math.round(Math.max(w, h) / 110)), B = a => box(a, w, h, r), mul = (a, b) => a.map((v, i) => v * b[i]);
     const mI = B(gray), mp = B(p), cII = B(mul(gray, gray)), cIp = B(mul(gray, p)), a = new Float32Array(w * h), b = new Float32Array(w * h);
     for (let i = 0; i < a.length; i++) { a[i] = (cIp[i] - mI[i] * mp[i]) / (cII[i] - mI[i] * mI[i] + 2e-3); b[i] = mp[i] - a[i] * mI[i]; }
-    const A = B(a), Q = B(b); return p.map((_, i) => { const v = Math.min(1, Math.max(0, (A[i] * gray[i] + Q[i] - .3) / .45)); return v * v * (3 - 2 * v); }); }
-  // se queda con la figura que contiene el rostro (o la más grande) y tapa huecos interiores
-  function keep(p, w, h, seed) { const lab = new Int32Array(w * h), q = new Int32Array(w * h); let best = 0, size = 0, n = 0, face = 0;
+    const A = B(a), Q = B(b); return p.map((_, i) => { const v = Math.min(1, Math.max(0, (A[i] * gray[i] + Q[i] - .38) / .4)); return v * v * (3 - 2 * v); }); }
+  // máximo o mínimo en una ventana (dilatar / erosionar)
+  function morph(a, w, h, r, big) { const f = big ? Math.max : Math.min, t = new Float32Array(w * h), o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = a[y * w + x]; for (let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) v = f(v, a[y * w + k]); t[y * w + x] = v; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = t[y * w + x]; for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) v = f(v, t[k * w + x]); o[y * w + x] = v; } return o; }
+  // Se queda con la figura que contiene el rostro (o la más grande): primero la adelgaza, para soltar lo que cuelga de ella, y tapa huecos chicos
+  function keep(p, w, h, seed) { const lab = new Int32Array(w * h), q = new Int32Array(w * h), r = Math.max(2, Math.round(Math.max(w, h) * .016)), thin = morph(p, w, h, r, false); let best = 0, size = 0, n = 0, face = 0;
     const flood = (s, ok, id) => { let a = 0, b = 0; q[b++] = s; lab[s] = id; while (a < b) { const i = q[a++], x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !lab[j] && ok(j)) { lab[j] = id; q[b++] = j; } } return b; };
-    for (let i = 0; i < w * h; i++) if (!lab[i] && p[i] > .35) { const c = flood(i, j => p[j] > .35, ++n); if (c > size) { size = c; best = n; } }
-    if (seed) face = lab[Math.min(h - 1, Math.round(seed.y * h)) * w + Math.min(w - 1, Math.round(seed.x * w))]; if (face) best = face;
-    const near = box(Float32Array.from(lab, v => v === best ? 1 : 0), w, h, 3), out = p.map((v, i) => near[i] > 0 ? v : 0);
-    lab.fill(0); n = 0; for (let i = 0; i < w * h; i++) if (!lab[i] && out[i] < .5) { const s = i, c = flood(s, j => out[j] < .5, ++n); if (c < w * h * .002) for (let k = 0; k < c; k++) out[q[k]] = 1; }
+    for (let i = 0; i < w * h; i++) if (!lab[i] && thin[i] > .5) { const c = flood(i, j => thin[j] > .5, ++n); if (c > size) { size = c; best = n; } }
+    if (seed) face = lab[Math.min(h - 1, Math.round(seed.y * h)) * w + Math.min(w - 1, Math.round(seed.x * w))]; if (face) best = face; if (!best) return p;
+    const near = box(morph(Float32Array.from(lab, v => v === best ? 1 : 0), w, h, Math.round(r * 1.7), true), w, h, 2), out = p.map((v, i) => v * near[i]);
+    lab.fill(0); n = 0; for (let i = 0; i < w * h; i++) if (!lab[i] && out[i] < .5) { const c = flood(i, j => out[j] < .5, ++n); if (c < w * h * .002) for (let k = 0; k < c; k++) out[q[k]] = 1; }
     return out; }
   return {run, refine, keep, N};
 })();

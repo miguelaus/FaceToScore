@@ -1,0 +1,27 @@
+/* Espera: la foto en el centro y las cinco líneas del pentagrama, en anillo, vibrando como cuerdas mientras se escriben las notas. */
+const Espera = (() => {
+  let cv, x, photo, raf = 0, goal = 0, now = 0, t0 = 0, last = 0, notes = [];
+  const HUE = [[56, 198, 255], [45, 255, 200], [198, 255, 61]], calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const mix = u => { u = ((u % 1) + 1) % 1 * 3; const i = Math.floor(u) % 3, a = HUE[i], b = HUE[(i + 1) % 3], f = u - Math.floor(u); return a.map((v, k) => Math.round(v + (b[k] - v) * f)); };
+  // cada nota del anillo cae en la línea que le toca según lo oscura que es la foto en esa dirección
+  function score(src) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d', {willReadFrequently: true}); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.drawImage(src, 0, 0, 64, 64); const d = g.getImageData(0, 0, 64, 64).data;
+    notes = Array.from({length: 72}, (_, i) => { const a = i / 72 * Math.PI * 2 - Math.PI / 2; let s = 0; for (let r = 6; r < 30; r += 2) { const p = (Math.round(32 + Math.sin(a) * r) * 64 + Math.round(32 + Math.cos(a) * r)) * 4; s += d[p]; } const k = 1 - s / 12 / 255; return {a, line: Math.max(0, Math.min(8, Math.round(k * 12))) / 2, long: (i * 7) % 5 === 0}; }); }
+  function frame(ts) { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; const t = calm.matches ? 0 : (ts - t0) / 1000; now += (goal - now) * Math.min(1, dt * 2.6);
+    const r = cv.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * k), H = Math.round(r.height * k); if (!W) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const M = Math.min(W, H * .76), R0 = M * .235, gap = M * .034, cx = W / 2, cy = H * .47; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+    // la foto se vuelve grano de luz a medida que avanza
+    const Rp = R0 * .86; x.save(); x.beginPath(); x.arc(cx, cy, Rp, 0, 7); x.clip(); x.globalAlpha = .9 - now * .55; const s = Math.max(Rp * 2 / photo.width, Rp * 2 / photo.height), breathe = 1 + .012 * Math.sin(t * 1.4); x.drawImage(photo, cx - photo.width * s * breathe / 2, cy - photo.height * s * breathe / 2, photo.width * s * breathe, photo.height * s * breathe);
+    x.globalAlpha = 1; const sweep = cy - Rp + ((t * .28) % 1) * Rp * 2, b = x.createLinearGradient(0, sweep - Rp * .3, 0, sweep); b.addColorStop(0, '#2dffc800'); b.addColorStop(1, '#2dffc855'); x.fillStyle = b; x.fillRect(cx - Rp, sweep - Rp * .3, Rp * 2, Rp * .3);
+    const g = x.createRadialGradient(cx, cy, Rp * .55, cx, cy, Rp); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000'); x.globalAlpha = 1; x.fillStyle = g; x.fillRect(cx - Rp, cy - Rp, Rp * 2, Rp * 2); x.restore();
+    x.globalCompositeOperation = 'lighter'; const N = 180, tone = i => 3 + i * 2;
+    const wob = (i, a) => { const head = now * Math.PI * 2, rel = ((a + Math.PI / 2) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), near = Math.exp(-(((rel - head + Math.PI * 3) % (Math.PI * 2) - Math.PI) ** 2) * 2.2); return M * (.0045 + .017 * near + .004 * (1 - now)) * Math.sin(tone(i) * a + t * (2.1 + i * .55)) * Math.sin(a * 2 + i + t * .7); };
+    for (let i = 0; i < 5; i++) for (const [w, al] of [[M * .012, .07], [M * .005, .16], [Math.max(1, M * .0016), .85]]) { const step = 6; x.lineWidth = w; x.lineCap = 'butt';
+      for (let j = 0; j < N; j += step) { x.beginPath(); for (let q = 0; q <= step; q++) { const a = (j + q) / N * Math.PI * 2, rr = R0 + gap * (i + 1) + wob(i, a); q ? x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : x.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } const c = mix(j / N + i * .07 - t * .05); x.strokeStyle = `rgba(${c},${al})`; x.stroke(); } }
+    const done = now * notes.length; notes.forEach((n, i) => { const f = Math.min(1, Math.max(0, done - i)); if (!f) return; const rr = R0 + gap * (1 + n.line) + wob(Math.round(n.line), n.a), X = cx + Math.cos(n.a) * rr, Y = cy + Math.sin(n.a) * rr, z = gap * (.46 + .5 * (1 - f)), fresh = Math.max(0, 1 - (done - i) / 5), c = mix(i / notes.length - t * .05);
+      x.save(); x.translate(X, Y); x.rotate(n.a + Math.PI / 2); x.lineWidth = Math.max(1, M * .0022); x.strokeStyle = `rgba(255,255,255,${.75 * f})`; x.beginPath(); x.moveTo(z * .95, 0); x.lineTo(z * .95, -gap * 2.1); x.stroke(); x.rotate(-.35);
+      if (fresh > 0) { const q = z * (2.4 + 2 * fresh), h = x.createRadialGradient(0, 0, 0, 0, 0, q); h.addColorStop(0, `rgba(${c},${.3 * fresh})`); h.addColorStop(1, `rgba(${c},0)`); x.fillStyle = h; x.beginPath(); x.arc(0, 0, q, 0, 7); x.fill(); }
+      x.beginPath(); x.ellipse(0, 0, z * 1.05, z * .76, 0, 0, 7); if (n.long) { x.strokeStyle = `rgba(255,255,255,${f})`; x.lineWidth = z * .3; x.stroke(); } else { x.fillStyle = `rgba(255,255,255,${f})`; x.fill(); } x.restore(); });
+    x.globalCompositeOperation = 'source-over'; document.getElementById('pct').textContent = Math.round(now * 100) + ' %'; }
+  return {start(src) { cv ??= document.getElementById('aura'); x ??= cv.getContext('2d'); photo = src; score(src); goal = now = 0; t0 = last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); },
+    set(p) { goal = Math.max(goal, Math.min(1, p)); }, stop() { cancelAnimationFrame(raf); raf = 0; }, get on() { return raf > 0; }, get value() { return now; }};
+})();

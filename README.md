@@ -16,8 +16,9 @@ Después, abrir <http://localhost:8000>. También funciona en GitHub Pages: *Set
 
 ## Qué hace
 
-- Encuadra el rostro, permite quitar el fondo de la foto y elige las notas para que la tinta de la partitura reproduzca la imagen.
-- Escribe música con armonía, melodía, matices y pulso, en once géneros: chacona, barroco, romántico, impresionista, minimalista, tango, jazz, bossa nova, flamenco, ambient y «solo la imagen».
+- Encuadra el rostro, permite quitar el fondo de la foto (y retocar el recorte con un pincel) y elige las notas para que la tinta de la partitura reproduzca la imagen.
+- Escribe música con armonía, melodía, matices y pulso, en quince géneros: chacona, barroco, romántico, impresionista, minimalista, tango, jazz, swing, rock, pop, balada, bossa nova, flamenco, infantil y ambient. También hay una opción «solo la imagen».
+- La voz superior sigue una melodía de frases de cuatro compases, con motivos que vuelven. El control «Melodía» regula cuánto pesa frente al dibujo.
 - Suma, con dosis regulable, dominantes secundarios, intercambio modal, sustitución tritonal, retardos, tonicizaciones, modulación métrica, polirritmia, armonía cuartal, politonalidad y pasajes de doce sonidos.
 - Doce formaciones: piano, clavecín, órgano, piano eléctrico, arpa, dos guitarras, marimba, dos violines, cuarteto de cuerdas, orquesta de cuerdas, orquesta sinfónica y coro.
 - Suena con grabaciones de instrumentos reales.
@@ -34,6 +35,7 @@ La misma página se adapta a los dos. En el celular los controles se abren desde
 |---|---|
 | `index.html` | Página y estilos |
 | `app.js` | Controles, reproducción y descargas |
+| `espera.js` | Animación mientras se escribe la partitura |
 | `engine.js` | De la imagen a la notación |
 | `export.js` | PDF, MusicXML, MIDI y zip |
 | `data.js` | Glifos musicales, detector de rostros e imágenes de muestra |
