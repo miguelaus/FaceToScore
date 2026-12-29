@@ -46,6 +46,7 @@ La misma página se adapta a los dos. En el celular los controles se abren desde
 | `pico.js` | Detección de rostros |
 | `video.js`, `mp4.js` | Exportación de video ([mp4-muxer](https://github.com/Vanilagy/mp4-muxer), MIT) |
 | `aac.js` | Sonido AAC del video: FFmpeg (LGPL 2.1) compilado por [@mediabunny/aac-encoder](https://github.com/Vanilagy/mediabunny) (MPL 2.0), sin cambios de código salvo el empaquetado |
+| `correo.js` | Clave de [Web3Forms](https://web3forms.com) para recibir las sugerencias por correo. Vacía, el botón no aparece |
 | `version.txt` | Número de versión: si el teléfono guardó una anterior, la página se actualiza sola |
 | `recorte.js`, `recorte-modelo.json` | Separación de la persona y el fondo |
 | `sonido-*.json` | Grabaciones de los instrumentos |
@@ -68,3 +69,5 @@ La misma página se adapta a los dos. En el celular los controles se abren desde
 ## Privacidad
 
 La foto se procesa en el dispositivo y no se envía a ningún lado. El sitio publicado cuenta visitas y usos (género, instrumento, descargas) de forma anónima con [GoatCounter](https://www.goatcounter.com). Si publicás tu propia copia, cambiá o borrá la dirección `COUNTER` al principio de `app.js`.
+
+Si alguien escribe en «Sugerencias», se envían solo el mensaje, el correo si lo deja y el número de versión, mediante Web3Forms.

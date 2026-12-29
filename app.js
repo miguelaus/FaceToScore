@@ -1,5 +1,5 @@
 /* FaceToScore: interfaz, sonido y descargas. */
-const BUILD = '25', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
+const BUILD = '26', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
 // Si el navegador guardó una página de otra versión, la vuelve a pedir una sola vez.
 if (document.documentElement.dataset.v !== BUILD && !new URLSearchParams(location.search).has('v')) location.replace(location.pathname + '?v=' + BUILD);
 else {
@@ -395,5 +395,19 @@ async function keep(blob, name, out) {
     finally { wake?.release().catch(() => {}); if (task === me) task = null; } };
   $('v-save').onclick = () => file && keep(file, file.name, $('v-msg')); $('v-share').onclick = () => navigator.share({files: [file], title: meta().title}).catch(() => {}); }
 self.Rostro = {get cut() { return cut; }, get score() { return score; }};   // para pruebas
+// Sugerencias: se envían a Web3Forms, que las reenvía al correo asociado a la clave de correo.js. Sin clave, la sección no aparece.
+{ const key = String(self.CLAVE_CORREO || '').trim(), msg = t => { $('i-msg').textContent = t; };
+  $('ideas').hidden = !(site && /^[\w-]{20,60}$/.test(key));
+  $('i-form').onsubmit = async e => { e.preventDefault(); const text = $('i-text').value.trim(), mail = $('i-mail').value.trim();
+    if (text.length < 3) { msg('Escribí tu mensaje antes de enviarlo.'); return $('i-text').focus(); }
+    if (!$('i-mail').checkValidity()) { msg('Revisá el correo: parece incompleto. También podés dejarlo vacío.'); return $('i-mail').focus(); }
+    if ($('i-send').disabled) return; $('i-send').disabled = true; $('i-send').textContent = 'Enviando…'; msg('');
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 20000);
+    try { const r = await fetch('https://api.web3forms.com/submit', {method: 'POST', signal: stop.signal, headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+        body: JSON.stringify({access_key: key, subject: 'Sugerencia para FaceToScore', from_name: 'FaceToScore', message: text, ...(mail && {email: mail}), version: BUILD, botcheck: $('i-bot').checked})});
+      const d = await r.json().catch(() => ({})); if (!r.ok || d.success === false) throw 0;
+      $('i-form').reset(); msg('¡Gracias! Tu sugerencia fue enviada.'); count('sugerencia', 'Sugerencia enviada'); }
+    catch { msg('No se pudo enviar. Tu mensaje sigue acá: revisá la conexión y probá de nuevo.'); }
+    finally { clearTimeout(late); $('i-send').disabled = false; $('i-send').textContent = 'Enviar'; } }; }
 load(SAMPLES.igea, NAMES.igea).then(() => setTimeout(() => sounds(set.inst).catch(() => {}), 1500));
 }
