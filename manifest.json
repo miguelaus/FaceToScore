@@ -1,6 +1,6 @@
 {
- "name": "Rostro en clave",
- "short_name": "Rostro en clave",
+ "name": "FaceToScore",
+ "short_name": "FaceToScore",
  "description": "Convierte un rostro en una partitura real y tocable.",
  "lang": "es",
  "start_url": "./",

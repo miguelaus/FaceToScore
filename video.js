@@ -39,8 +39,7 @@ const Film = (() => {
       const tt = ramp(s, secs * .66, secs * .74); if (tt > 0 && W !== H) { x.globalAlpha = tt; x.textBaseline = 'alphabetic';
         if (H > W) { const b = Y(L.pageH), m = (H - b) / 2 + b; words(title, W / 2, m + 6, W * .86, 84, thin, '#fff', 'center'); words(sub, W / 2, m + 66, W * .86, 34, reg, '#a2a4ad', 'center'); x.fillStyle = neon(W / 2 - 60, W / 2 + 60); x.fillRect(W / 2 - 60 * tt, m + 108, 120 * tt, 3); }
         else { const a = X(L.pageW) + 90, m = W - a - 80; words(title, a, H / 2, m, 104, thin, '#fff', 'left'); words(sub, a + 4, H / 2 + 64, m, 34, reg, '#a2a4ad', 'left'); x.fillStyle = neon(a, a + 130); x.fillRect(a + 4, H / 2 + 108, 130 * tt, 3); }
-        x.globalAlpha = 1; }
-      const dark = 1 - ramp(s, 0, .5); if (dark > 0) { x.globalAlpha = dark; x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }}; }
+        x.globalAlpha = 1; } }}; }
 
   const ok = async (E, c) => { try { return !!E && (await E.isConfigSupported(c)).supported; } catch { return false; } };
   const lib = V => bring('Mp4Muxer', 'mp4.js' + V);

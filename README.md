@@ -1,4 +1,4 @@
-# Rostro en clave
+# FaceToScore
 
 Convierte la foto de un rostro en una partitura real y tocable, donde la cara se ve dibujada por la propia notación (Augenmusik). Inspirada en *On Liberty*, de John Dante Prevedini.
 
