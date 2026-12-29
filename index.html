@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-v="21"><head><meta charset="utf-8">
+<html lang="es" data-v="22"><head><meta charset="utf-8">
 <title>Rostro en clave</title>
 <meta name="claude:search" content="App que convierte la foto de un rostro en una partitura real y tocable donde la cara se ve dibujada por las notas. Se sube una foto, se quita o deja el fondo, se elige instrumento, de piano a orquesta sinfónica, y género musical, de barroco a tango o jazz, y se escucha o descarga en PDF, PNG, MusicXML y MIDI. La interfaz es negra, con tarjetas redondeadas y una animación en la que las líneas del pentagrama vibran alrededor de la foto mientras se escriben las notas. Música visual, Augenmusik, eye music, retrato en partitura.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -65,6 +65,7 @@ label.k{display:flex;gap:12px;align-items:center;min-height:44px;font-size:15px}
    <label class="tile w"><span>Instrumento</span><select id="inst"></select></label>
    <label class="tile" id="genre-tile"><span>Género</span><select id="genre"></select></label>
    <label class="tile" id="mood"><span>Carácter</span><select id="style"></select></label>
+   <label class="tile w"><span>Hoja</span><select id="page"><option value="v">Vertical</option><option value="h">Horizontal</option></select></label>
    <label class="tile w"><span>Cantidad de compases por línea</span><select id="staves"></select></label>
    <label class="tile w"><span>Compases vacíos</span><select id="fill"><option value="no">Dejarlos en silencio</option><option value="si">Sostener con notas largas</option></select></label>
    <label class="tile" id="color-box"><span>Recursos</span><select id="color"><option value="no">Ninguno</option><option value="sutil">Sutil</option><option value="marcado">Marcado</option><option value="experimental">Experimental</option><option value="propio">A mi medida</option></select></label>
@@ -147,7 +148,7 @@ dialog{color:#fff;padding:26px;overflow:auto}dialog::backdrop{background:#000b;b
  <p class="note">Sonidos: Salamander Grand Piano, de Alexander Holm (CC BY 3.0); jRhodes3d, de Jeff Learman (CC BY); chelo solista de tonejs-instruments (CC BY 3.0); coro FluidR3 GM, de Frank Wen (CC BY 3.0); guitarra de FreePats, y orquesta, órgano, arpa, clavecín y marimba de Versilian Studios (dominio público). Recorte del fondo: MediaPipe, de Google (Apache 2.0). Video: mp4-muxer, de Vanilagy (MIT), y AAC de FFmpeg (LGPL 2.1), en la versión de Mediabunny (MPL 2.0).</p>
 </div></dialog>
 <dialog id="video" data-s="ask" aria-labelledby="v-t"><div class="vh"><h2 id="v-t">Exportar video</h2><button id="v-close" aria-label="Cerrar">×</button></div>
- <div class="ask"><p class="note">La cámara sigue las notas mientras suenan, se aleja y al final aparece el rostro.</p>
+ <div class="ask"><p class="note">Empieza con la partitura entera, se acerca a las notas que suenan y vuelve a alejarse.</p>
   <h3>Formato</h3><div class="seg"><label><input type="radio" name="v-size" value="v" checked><span>Vertical</span></label><label><input type="radio" name="v-size" value="c"><span>Cuadrado</span></label><label><input type="radio" name="v-size" value="h"><span>Horizontal</span></label></div>
   <h3>Duración</h3><div class="seg"><label><input type="radio" name="v-len" value="15"><span>15 s</span></label><label><input type="radio" name="v-len" value="30" checked><span>30 s</span></label><label><input type="radio" name="v-len" value="60"><span>60 s</span></label></div>
   <h3>¿Desde qué compás empieza?</h3>
@@ -158,5 +159,5 @@ dialog{color:#fff;padding:26px;overflow:auto}dialog::backdrop{background:#000b;b
  <div class="work"><p id="v-step" role="status"></p><div class="vb"><i id="v-bar"></i></div><p class="note"><span id="v-pct">0 %</span>. Dejá esta pantalla abierta hasta que termine.</p><button id="v-stop">Cancelar</button></div>
  <div class="done"><video id="v-out" controls playsinline></video><p class="note" id="v-info"></p><button id="v-save" class="main">Guardar video</button><button id="v-share" hidden>Compartir</button><button id="v-again">Crear otro</button></div>
  <p class="note" id="v-msg" role="status"></p></dialog>
-<script src="pico.js?v=21"></script><script src="data.js?v=21"></script><script src="engine.js?v=21"></script><script src="recorte.js?v=21"></script><script src="export.js?v=21"></script><script src="espera.js?v=21"></script><script src="video.js?v=21"></script><script src="app.js?v=21"></script>
+<script src="pico.js?v=22"></script><script src="data.js?v=22"></script><script src="engine.js?v=22"></script><script src="recorte.js?v=22"></script><script src="export.js?v=22"></script><script src="espera.js?v=22"></script><script src="video.js?v=22"></script><script src="app.js?v=22"></script>
 </body></html>

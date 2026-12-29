@@ -31,7 +31,7 @@ const Engine = (() => {
     const G = GROUPS[o.kind || 'keys'], S = o.staves, M = 6, HEAD = 15, FOOT = 6;
     const nk = Math.abs(o.fifths);
     const left = 2 + 3.2 + nk * 1.0 + 2.2;     // llave + clave + armadura + compás
-    const pageH = M + HEAD + S * PITCH + FOOT, pageW = pageH / Math.SQRT2;
+    const pageH = M + HEAD + S * PITCH + FOOT, pageW = o.wide ? pageH * Math.SQRT2 : pageH / Math.SQRT2;   // wide: hoja apaisada
     const avail = pageW - 2 * M - left;
     const bars = Math.max(2, Math.round(avail / (8 * (o.pitch || 1.24) + 0.7))), barW = avail / bars, cp = (barW - 0.7) / 8;
     const x0 = M + left, y0 = M + HEAD + 1.8;

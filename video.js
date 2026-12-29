@@ -2,15 +2,19 @@
 const Film = (() => {
   const FPS = 30, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (x * 6 - 15) + 10); }, ramp = (s, a, b) => ease((s - a) / (b - a));
 
+  // Guion: hoja entera, tres segundos de acercamiento, ocho siguiendo la música, y otra vez la hoja entera hasta que llega la comparación con la foto.
+  // En los videos cortos todo se achica en proporción; en los largos, lo que sobra se usa para seguir la música.
+  function script(secs, photo) { const end = photo ? secs * .74 : secs, m = Math.min(1, end / 22.2), hold = 1.2 * m, near = hold + 3 * m, whole = 7.6 * m, away = 2.4 * m, back = end - whole; return {hold, near, leave: back - away, back}; }
+
   // Dónde mira la cámara en cada cuadro
-  function camera({L, ens, at, secs, last, size: [W, H], title}) {
-    const wideShot = W > H, tall = H > W, k1 = Math.min(W * (tall ? .93 : .95) / L.pageW, H * .95 / L.pageH), k0 = Math.max(k1 * 2.4, Math.min(W, H) / (L.barW * 2.5));
-    const px = wideShot && title ? W * .33 : W / 2, py = tall ? H * .455 : H / 2, N = Math.round(secs * FPS), out = []; let fx = null, fy = null;
+  function camera({L, ens, at, secs, last, photo, size: [W, H], title}) {
+    const wideShot = W > H, tall = H > W, flat = L.pageW > L.pageH, side = wideShot && title, k1 = Math.min(W * (tall ? .93 : side && flat ? .64 : .95) / L.pageW, H * .95 / L.pageH), k0 = Math.max(k1 * 2.4, Math.min(W, H) / (L.barW * 2.5));
+    const px = side ? (flat ? W * .035 + L.pageW * k1 / 2 : W * .33) : W / 2, py = tall ? H * .455 : H / 2, N = Math.round(secs * FPS), out = [], S = script(secs, photo); let fx = null, fy = null;
     for (let f = 0; f < N; f++) { const s = f / FPS, [p, u] = at(Math.min(s, last)), c = p % L.cols, sys = ens ? 0 : Math.floor(p / L.cols);
       const x = L.cx[c] + (c < L.cols - 1 ? (L.cx[c + 1] - L.cx[c]) * u : 0), y = ens ? L.top + L.H * .42 : L.staffY(sys * L.group) + L.group * Engine.PITCH / 2 - 1.7;
       if (fx === null) { fx = x; fy = y; } else { fx += (x - fx) * .09; fy += (y - fy) * .07; }
-      const e = ramp(s, secs * .16, secs * .7), k = Math.exp(Math.log(k0) + (Math.log(k1) - Math.log(k0)) * e), w = (1 / k - 1 / k1) / (1 / k0 - 1 / k1);
-      out.push({k, x: L.pageW / 2 + (fx - L.pageW / 2) * w, y: L.pageH / 2 + (fy - L.pageH / 2) * w, px: W / 2 + (px - W / 2) * (1 - w), py: H / 2 + (py - H / 2) * (1 - w), still: e >= 1, p, c, sys}); }
+      const e = s < S.leave ? 1 - ramp(s, S.hold, S.near) : ramp(s, S.leave, S.back), k = Math.exp(Math.log(k0) + (Math.log(k1) - Math.log(k0)) * e), w = (1 / k - 1 / k1) / (1 / k0 - 1 / k1);
+      out.push({k, x: L.pageW / 2 + (fx - L.pageW / 2) * w, y: L.pageH / 2 + (fy - L.pageH / 2) * w, px: W / 2 + (px - W / 2) * (1 - w), py: H / 2 + (py - H / 2) * (1 - w), still: e >= 1, into: s < S.near, p, c, sys}); }
     return out; }
 
   function painter(o) { const {ops, L, ens, photo, secs, last, size: [W, H], title, sub} = o, cam = camera(o), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d', {alpha: false});
@@ -19,7 +23,7 @@ const Film = (() => {
     const box = ops.map(q => q[0] === 'r' ? [q[1], q[2], q[1] + q[3], q[2] + q[4]] : q[0] === 'g' ? [q[2] - 2, q[3] - 7, q[2] + 5, q[3] + 7] : [-1e9, q[3] - q[4], 1e9, q[3] + q[4]]);
     const sheet = v => { const a = Math.max(0, v.x - v.px / v.k), b = Math.max(0, v.y - v.py / v.k), c = Math.min(L.pageW, v.x + (W - v.px) / v.k), d = Math.min(L.pageH, v.y + (H - v.py) / v.k);
       if (T && a >= T.a - 1e-6 && b >= T.b - 1e-6 && c <= T.c + 1e-6 && d <= T.d + 1e-6 && (v.still ? T.k === v.k : T.k >= v.k && T.k <= v.k * 1.5)) return T;
-      const mx = v.still ? 1e9 : (c - a) * .2, my = v.still ? 1e9 : (d - b) * .2, k = v.still ? v.k : v.k * 1.04; T = {a: Math.max(0, a - mx), b: Math.max(0, b - my), c: Math.min(L.pageW, c + mx), d: Math.min(L.pageH, d + my), k};
+      const m = v.into ? .06 : .2, mx = v.still ? 1e9 : (c - a) * m, my = v.still ? 1e9 : (d - b) * m, k = v.still ? v.k : v.k * (v.into ? 1.4 : 1.04); T = {a: Math.max(0, a - mx), b: Math.max(0, b - my), c: Math.min(L.pageW, c + mx), d: Math.min(L.pageH, d + my), k};
       tile.width = Math.ceil((T.c - T.a) * k); tile.height = Math.ceil((T.d - T.b) * k); Out.canvas(tile.getContext('2d'), ops.filter((_, i) => { const q = box[i]; return q[2] > T.a && q[0] < T.c && q[3] > T.b && q[1] < T.d; }), k, L, T.a, T.b); return T; };
     const light = x.createRadialGradient(W / 2, H * .5, 0, W / 2, H * .5, Math.max(W, H) * .62); light.addColorStop(0, '#0f2b28'); light.addColorStop(.6, '#06100f'); light.addColorStop(1, '#000');
     const neon = (a, b) => { const g = x.createLinearGradient(a, 0, b, 0); g.addColorStop(0, '#c6ff3d'); g.addColorStop(.5, '#2dffc8'); g.addColorStop(1, '#38c6ff'); return g; };

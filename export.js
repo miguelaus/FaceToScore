@@ -21,7 +21,7 @@ const Out = (() => {
     set('mM', 800); set('w', 722); set('ADGHKNOQUVXY', 722); set('BCR', 667); set('ELTZ', 611); set('FPS', 556); set('W', 944); return w; })();
   const base = c => c.normalize('NFD')[0];
   function pdf(ops, L, size) {
-    const [PW, PH] = size === 'A3' ? [841.89, 1190.55] : [595.28, 841.89], k = PW / L.pageW, f = n => +n.toFixed(3);
+    const paper = size === 'A3' ? [841.89, 1190.55] : [595.28, 841.89], [PW, PH] = L.pageW > L.pageH ? paper.reverse() : paper, k = PW / L.pageW, f = n => +n.toFixed(3);
     const used = [...new Set(ops.filter(o => o[0] === 'g').map(o => o[1]))], enc = s => [...s].map(c => { const u = c.charCodeAt(0);
       const b = u < 256 ? u : {'—': 151, '–': 150, '’': 146, '‘': 145, '“': 147, '”': 148, '·': 183}[c] || 63; return '\\' + b.toString(8).padStart(3, '0'); }).join('');
     const body = [`${f(k)} 0 0 ${f(-k)} 0 ${f(PH)} cm 0 g`];
