@@ -1,5 +1,5 @@
 /* FaceToScore: interfaz, sonido y descargas. */
-const BUILD = '26', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
+const BUILD = '27', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
 // Si el navegador guardó una página de otra versión, la vuelve a pedir una sola vez.
 if (document.documentElement.dataset.v !== BUILD && !new URLSearchParams(location.search).has('v')) location.replace(location.pathname + '?v=' + BUILD);
 else {
