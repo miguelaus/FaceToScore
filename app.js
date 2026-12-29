@@ -1,5 +1,5 @@
 /* FaceToScore: interfaz, sonido y descargas. */
-const BUILD = '24', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
+const BUILD = '25', V = new URL(document.currentScript.src).search;   // V: sufijo que evita mezclar archivos viejos guardados por el navegador
 // Si el navegador guardó una página de otra versión, la vuelve a pedir una sola vez.
 if (document.documentElement.dataset.v !== BUILD && !new URLSearchParams(location.search).has('v')) location.replace(location.pathname + '?v=' + BUILD);
 else {
@@ -257,6 +257,13 @@ $('page').addEventListener('input', () => { stop(); read(); if (img) autoCrop();
 $('tempo').addEventListener('input', () => { auto = false; });
 for (const k of ['title', 'author', 'tempo', 'fill']) $(k).addEventListener('input', () => { stop(); retitle(); facts(); });
 
+// el título y la firma también se cambian desde la cabecera y desde «Exportar video»: todos los campos escriben en el mismo
+const twins = [...document.querySelectorAll('[data-of]')], fillNames = () => { for (const e of twins) e.value = $(e.dataset.of).value; }; let naming = 0;
+const applyNames = () => { clearTimeout(naming); naming = 0; $('title').dispatchEvent(new Event('input')); };
+for (const e of twins) { e.addEventListener('input', () => { $(e.dataset.of).value = e.value; clearTimeout(naming); naming = setTimeout(applyNames, 250); }); e.addEventListener('keydown', k => { if (k.key === 'Enter') { k.preventDefault(); e.blur(); if (naming) applyNames(); if ($('name').open) $('name').close(); } }); }
+$('rename').onclick = () => { if (!score) return; fillNames(); $('name').showModal(); const e = twins.find(x => $('name').contains(x)); e.focus(); e.select(); };
+$('name-ok').onclick = () => $('name').close(); $('name').onclose = () => { if (naming) applyNames(); }; $('name').onclick = e => { if (e.target === $('name')) $('name').close(); };
+
 // ---------- sonido ----------
 let ac = null, master = null, dry = null, send = null, hallNow = null, play = null, asked = 0, seeking = false, meter = null, wave = null, level = 0; const banks = {}, halls = {}, loud = () => (set.vol / 100) ** 1.6 * 1.25;
 // Banco de grabaciones: una o dos intensidades, una muestra cada dos o tres semitonos, con su corrección de afinación.
@@ -319,7 +326,7 @@ async function start(from = 0) { if (!score) return; stop(); const ticket = aske
     me.raf = requestAnimationFrame(tick); }; tick(); }
 $('seek').oninput = () => seeking = true; $('seek').onchange = () => { seeking = false; if (score) { const L = score.L, bars = L.bars * (set.mode === 'ens' ? 1 : L.nsys); start(Math.min(bars - 1, Math.floor($('seek').value / 1000 * bars)) * 8); } };
 // teclado: espacio, +, −, 0, C y F
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('ask').open || $('obra').open || $('touch').open || $('video').open || /^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(e.target.tagName) || e.target.getAttribute?.('role') === 'tab') return; const b = {' ': 'play', '+': 'in', '=': 'in', '-': 'out', '0': 'fit', c: 'compare', C: 'compare', f: 'room', F: 'room'}[e.key]; if (b) { e.preventDefault(); $(b).click(); } });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || $('ask').open || $('obra').open || $('touch').open || $('video').open || $('name').open || /^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(e.target.tagName) || e.target.getAttribute?.('role') === 'tab') return; const b = {' ': 'play', '+': 'in', '=': 'in', '-': 'out', '0': 'fit', c: 'compare', C: 'compare', f: 'room', F: 'room'}[e.key]; if (b) { e.preventDefault(); $(b).click(); } });
 $('play').onclick = () => play || $('play').textContent.startsWith('Cargando') ? stop() : start();
 $('score').onclick = e => { if (!score) return; const L = score.L, r = $('score').getBoundingClientRect(), k = r.width / L.pageW, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, sys = Math.min(L.nsys - 1, Math.max(0, Math.floor((y - L.top) / (L.group * Engine.PITCH)))), bar = Math.min(L.bars - 1, Math.max(0, Math.floor((x - L.x0) / L.barW)));
   start((set.mode === 'ens' ? 0 : sys * L.cols) + bar * 8); };
@@ -365,11 +372,11 @@ async function keep(blob, name, out) {
   $('v-from').oninput = () => { const n = Math.round(+$('v-from').value); if (n >= 1) choose((n - 1) * 8); }; $('v-from').onblur = () => { $('v-from').value = cue.from / 8 + 1; };
   for (const e of d.querySelectorAll('[name=v-len]')) e.addEventListener('change', () => aim(mine ? cue.from : cue.best()));
   $('v-hear').onclick = () => $('play').textContent === 'Escuchar' ? start(cue.from) : stop(); new MutationObserver(() => { const s = $('play').textContent; $('v-hear').textContent = s === 'Escuchar' ? 'Escuchar desde acá' : s; }).observe($('play'), {childList: true, characterData: true, subtree: true});
-  const open = () => { if (!score) return; stop(); if ($('obra').open) $('obra').close(); clear(); $('v-msg').textContent = ''; face('ask'); prepare(); d.showModal(); };
+  const open = () => { if (!score) return; stop(); if ($('obra').open) $('obra').close(); clear(); $('v-msg').textContent = ''; face('ask'); prepare(); fillNames(); d.showModal(); };
   $('open-video').onclick = $('obra-video').onclick = open; $('v-close').onclick = () => d.close(); d.onclose = () => { stop(); task?.abort(); task = null; clear(); }; d.onclick = e => { if (e.target === d && d.dataset.s !== 'work') d.close(); };
   $('v-stop').onclick = () => { task?.abort(); task = null; face('ask'); }; $('v-again').onclick = () => { clear(); $('v-msg').textContent = ''; face('ask'); };
   const bar = (p, t) => { $('v-bar').style.width = p * 100 + '%'; if (t) $('v-step').textContent = t; $('v-pct').textContent = Math.round(p * 100) + ' %'; };
-  $('v-go').onclick = async () => { stop(); const me = task = new AbortController(), live = () => { if (me.signal.aborted) throw new DOMException('', 'AbortError'); }; clear(); $('v-msg').textContent = ''; face('work'); bar(0, 'Preparando la música…');
+  $('v-go').onclick = async () => { stop(); if (naming) applyNames(); const me = task = new AbortController(), live = () => { if (me.signal.aborted) throw new DOMException('', 'AbortError'); }; clear(); $('v-msg').textContent = ''; face('work'); bar(0, 'Preparando la música…');
     ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); let wake; navigator.wakeLock?.request('screen').then(w => wake = w).catch(() => {});
     try { const {L, ens, q, clk, end, out} = cue, I = INST[set.inst], from = cue.from, secs = cue.span(from).secs;
       const bank = await sounds(set.inst); live(); bar(.03);
